@@ -4,7 +4,7 @@ const Voix={on:true,uri:'',rate:1,fun:true};
  // voix fantaisie ou très robotiques d'Apple, gardées en fin de liste
  const BOF=/\b(eddy|flo|grandma|grandpa|mamie|papi|reed|rocko|sandy|shelley|jacques)\b/i;
  const note=v=>(/premium/i.test(v.name+v.voiceURI)?50:0)+(/enhanced|améliorée|amelioree|natural|neural/i.test(v.name+v.voiceURI)?40:0)+(/siri/i.test(v.name+v.voiceURI)?35:0)+(/google/i.test(v.name)?15:0)+(/audrey|aurélie|aurelie|thomas|marie|amélie|amelie/i.test(v.name)?5:0)+(/^fr[-_]FR/i.test(v.lang)?10:0)-(BOF.test(v.name)?60:0)-(/compact/i.test(v.voiceURI)?3:0);
- Voix.liste=()=>S?S.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>note(b)-note(a)):[];
+ Voix.liste=()=>S?S.getVoices().filter(v=>/^fr/i.test(v.lang)).filter((v,i,L)=>L.findIndex(w=>w.name===v.name&&w.lang===v.lang)===i).sort((a,b)=>note(b)-note(a)):[];
  Voix.choix=()=>{const L=Voix.liste();return L.find(v=>v.voiceURI===Voix.uri)||L[0]||null};
  Voix.top=v=>note(v)>=40;
  // un prénom sans voyelle s'épelle ; « 1 000 » se lit mille ; les tirets deviennent des pauses

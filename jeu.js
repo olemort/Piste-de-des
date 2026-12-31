@@ -175,7 +175,7 @@ $('undo').onclick=()=>{if(hist.length){last=null;st=norm(JSON.parse(hist.pop()))
 $('ok').onclick=()=>{cfg.ok=cfg.ok===false;save();render()};
 // réglages de la voix
 const vxView=()=>{const L=Voix.liste(),c=Voix.choix();$('von').checked=voice;$('vsel').innerHTML=L.map(v=>`<option value="${esc(v.voiceURI)}" ${c&&v.voiceURI===c.voiceURI?'selected':''}>${esc(v.name)}${/^fr[-_]CA/i.test(v.lang)?' (Québec)':/^fr[-_]BE/i.test(v.lang)?' (Belgique)':/^fr[-_]CH/i.test(v.lang)?' (Suisse)':''}</option>`).join('')||'<option>Aucune voix française trouvée</option>';$('vrate').value=Voix.rate;$('vfun').checked=Voix.fun;
- $('vinfo').textContent=!L.length?'L’appareil n’a pas donné de voix française.':L.some(Voix.top)?'La plus naturelle est choisie d’office.':'Pour une voix plus naturelle : Réglages de l’iPad, Accessibilité, contenu énoncé, Voix, Français, puis télécharge une version « améliorée » ou « premium ». Rouvre ensuite la page.'};
+ $('vinfo').textContent=!L.length?'L’appareil n’a pas donné de voix française.':L.some(Voix.top)?'La plus naturelle est choisie d’office.':'Safari ne propose que les voix d’origine de l’appareil. Celles téléchargées dans les Réglages n’apparaissent pas ici.'};
 const vxSave=()=>{cfg.vx={uri:Voix.uri,rate:Voix.rate,fun:Voix.fun};save()};
 $('voice').onclick=$('vset').onclick=()=>{vxView();$('vd').showModal()};$('vok').onclick=()=>$('vd').close();
 const essai=()=>Voix.dire('Oh, un full ! Bien joué. À toi, '+(st?cur():cfg.prof[0]||'Max')+'.',true);
