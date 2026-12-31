@@ -16,16 +16,16 @@ let bt=0;const backup=()=>{clearTimeout(bt);bt=setTimeout(()=>{if(st&&st.id)Lien
 const nums=a=>Array.isArray(a)&&a.every(x=>typeof x==='number'),valid=x=>{try{return !!x&&!!NG[x.g]&&Array.isArray(x.pl)&&x.pl.length>0&&x.pl.length<9&&x.pl.every(p=>typeof p==='string'&&p.length<40)&&(x.dice===null||nums(x.dice)&&x.dice.length<=NG[x.g]&&x.dice.every(d=>[1,2,3,4,5,6].includes(d)))&&nums(x.sel||[])&&typeof x.roll==='number'&&Number.isInteger(x.i)&&x.i>=0&&x.i<x.pl.length
  &&(x.g!=='yams'||Array.isArray(x.s)&&x.s.length===x.pl.length&&x.s.every(o=>Object.values(o).every(v=>typeof v==='number')))&&(x.g!=='421'||nums(x.tok)&&x.tok.length===x.pl.length&&nums(x.q)&&typeof x.pot==='number'&&Array.isArray(x.res)&&(!!x.over||Number.isInteger(x.q[x.qi])))&&(x.g!=='10000'||nums(x.tot)&&x.tot.length===x.pl.length&&typeof x.run==='number'&&typeof x.n==='number')}catch(e){return false}};
 // partie complétée et nettoyée à la reprise
-const norm=x=>{const n=x.pl.length,z=k=>{if(!nums(x[k])||x[k].length!==n)x[k]=x.pl.map(()=>0)};x.R=cleanR(x.g,x.R||(x.o?{dbl:x.o.dbl!==false,suite:x.o.s5===false?0:1500}:{}));z('adj');z('nul');if(!nums(x.in)||x.in.length!==n)x.in=(x.tot||x.pl).map(t=>t>0?1:0);x.pot0=typeof x.pot0==='number'?x.pot0:x.g==='421'?x.pot+sum(x.tok):0;x.xr=+x.xr||0;x.fired=Array.isArray(x.fired)?x.fired.map(String):[];x.ev=Array.isArray(x.ev)?x.ev.map(String):[];x.skip=!!x.skip;x.sel??=[];x.kept??=[];return x};
+const norm=x=>{const n=x.pl.length,z=k=>{if(!nums(x[k])||x[k].length!==n)x[k]=x.pl.map(()=>0)};x.R=cleanR(x.g,x.R||(x.o?{dbl:x.o.dbl!==false,suite:x.o.s5===false?0:1500}:{}));z('adj');z('nul');if(!nums(x.in)||x.in.length!==n)x.in=(x.tot||x.pl).map(t=>t>0?1:0);x.pot0=typeof x.pot0==='number'?x.pot0:x.g==='421'?x.pot+sum(x.tok):0;x.xr=+x.xr||0;x.fired=Array.isArray(x.fired)?x.fired.map(String):[];x.ev=Array.isArray(x.ev)?x.ev.map(String):[];x.skip=!!x.skip;x.sel??=[];x.kept??=[];const t=x.tir,ix=i=>Number.isInteger(i)&&i>=0&&i<n;if(t&&!(nums(t.q)&&t.q.every(ix)&&ix(t.qi)&&t.qi<t.q.length&&Array.isArray(t.r)&&t.r.length===n&&t.r.every(v=>v===null||[1,2,3,4,5,6].includes(v))))delete x.tir;return x};
 const act=f=>{hist.push(JSON.stringify(st));if(hist.length>80)hist.shift();f();save();render()};
-const cur=()=>st.pl[st.q?st.q[st.qi]:st.i];
+const cur=()=>st.tir?st.pl[st.tir.q[st.tir.qi]]:st.pl[st.q?st.q[st.qi]:st.i];
 const maxR=()=>(st.g==='yams'?st.R.rolls:st.g==='421'?st.max:1)+(st.g==='10000'?0:st.xr);
-const want=()=>st.g==='10000'?st.n:NG[st.g];
+const want=()=>st.tir?1:st.g==='10000'?st.n:NG[st.g];
 
 function newGame(pl=cfg.sel.slice()){if(st)drop(st.id);st={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:cfg.g,pl,i:0,dice:null,roll:0,over:null,note:'',sel:[]};hist=[];
  const R=st.R=cleanR(st.g,cfg.rules[st.g]);if(st.g==='yams')st.s=pl.map(()=>({}));
  if(st.g==='421')Object.assign(st,{pot:R.pot,pot0:R.pot,tok:pl.map(()=>0),ph:'charge',q:pl.map((_,i)=>i),qi:0,max:R.charge,res:[],best:null});
- if(st.g==='10000')Object.assign(st,{tot:pl.map(()=>0),run:0,n:5,kept:[]});norm(st);
+ if(st.g==='10000')Object.assign(st,{tot:pl.map(()=>0),run:0,n:5,kept:[]});if(pl.length>1)st.tir={q:pl.map((_,i)=>i),qi:0,r:pl.map(()=>null)};norm(st);
  armed=true;prev=pend=prop=null;fix=false;save();render()}
 function next(){prop=null;st.dice=null;st.roll=0;st.sel=[];st.xr=0;st.fired=[];st.skip=false;armed=false;pend=null}
 function setDice(v,held=[]){st.dice=v.concat(held).sort((a,b)=>b-a);if(st.g==='10000')st.sel=s10k(st.dice,st.R).idx;else{const h=held.slice();st.sel=[];st.dice.forEach((x,i)=>{const k=h.indexOf(x);if(k>=0){h.splice(k,1);st.sel.push(i)}})}}
@@ -40,9 +40,14 @@ function fx(){if(!st.dice)return;const p=st.q?st.q[st.qi]:st.i;for(const u of st
   if(u.e==='win')st.over=`${who} gagne ! ${titre(u)}`;if(u.e==='lose')st.over=`${who} perd la partie ! ${titre(u)}`}}
 // un lancer lu attend la validation du joueur (réglage « Valider les lancers »)
 function gotRoll(v,held=[],before){if(cfg.ok===false){newRoll(v,held,before);return}prop={v:v.slice(),held,before};armed=false;low=0;save();render();speak(v.join(' '))}
+// qui commence : un dé chacun, le plus haut commence, les ex æquo relancent. Puis on tourne dans l'ordre de la table.
+function tirer(v){const t=st.tir,p=t.q[t.qi];t.r[p]=v;st.note=`${st.pl[p]} fait ${v}.`;t.qi++;if(t.qi<t.q.length)return;
+ const hi=Math.max(...t.q.map(i=>t.r[i])),W=t.q.filter(i=>t.r[i]===hi);if(W.length>1){st.note+=` Égalité à ${hi} entre ${W.map(i=>st.pl[i]).join(' et ')} : ils relancent.`;t.q=W;t.qi=0;W.forEach(i=>t.r[i]=null);return}
+ const w=W[0];st.pl=st.pl.slice(w).concat(st.pl.slice(0,w));delete st.tir;st.note+=` ${st.pl[0]} commence !`}
 const okRoll=()=>{const p=prop;prop=null;newRoll(p.v,p.held,p.before)};
 const PRE=b=>{if(b==='pass'){lose10();st.note=''}else if(b&&b.k){st.sel=b.k;go10()}};
-function newRoll(v,held,before){act(()=>{PRE(before);st.roll++;st.note='';st.ev=[];setDice(v,held);fx()});armed=false;low=0;pend=null;announce()}
+function newRoll(v,held,before){if(st.tir){act(()=>tirer(v[0]));armed=false;low=0;pend=null;speak(st.note+(st.tir?' À '+cur()+' de lancer.':''));return}
+ act(()=>{PRE(before);st.roll++;st.note='';st.ev=[];setDice(v,held);fx()});armed=false;low=0;pend=null;announce()}
 function announce(){const v=st.dice,E=st.ev.length?'. '+st.ev.join('. '):'';if(st.over){speak(st.over);return}if(st.skip){speak(st.ev.join('. '));return}
  if(st.g==='421')speak(h421(v,st.R).n.replace(/-/g,' ')+E);else if(st.g==='10000'){const s=s10k(v,st.R);speak((s.p?s.p+' points':'Rien. Perdu.')+E)}
  else{const b=openC().filter(c=>!c.up&&c.k!==12&&c.f(v)).sort((a,b)=>b.f(v)-a.f(v))[0];speak(v.join(' ')+(b?'. '+b.n:'')+E)}}
@@ -60,12 +65,13 @@ Rd.onframe=D=>{if(!st||st.over)return;
  if(Rd.tray?!D.length:D.length<want()){if(++low>=(Rd.tray?3:2)){armed=true;if(prop)okRoll()}}else low=0}; // ramasser les dés vaut validation
 
 Rd.onread=(v,D,photo,out=[])=>{if(!st||st.over)return;const N=NG[st.g],m=v.length;
- if(reread){if(m!==(st.dice&&st.sel.length&&m<N?N-st.sel.length:st.dice?st.dice.length:want())){Rd.say(pl(m)+' dans la piste : le compte n’y est pas pour relire.');return}
+ if(reread&&!st.tir){if(m!==(st.dice&&st.sel.length&&m<N?N-st.sel.length:st.dice?st.dice.length:want())){Rd.say(pl(m)+' dans la piste : le compte n’y est pas pour relire.');return}
   reread=false;prev=D;const h=st.dice&&m<st.dice.length?st.sel.map(i=>st.dice[i]):[];act(()=>{if(!st.dice)st.roll=1;setDice(v,h)});return}
  if(prop){const near=prev&&prev.length===m&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.5));if(!near&&!photo&&!armed)Rd.say('Lancer à valider sur l’écran.');
   if(near&&!prop.edit&&v.slice().sort().join()!==prop.v.slice().sort().join()){prop.v=v.slice();save();render()}return}
  const same=prev&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.35))&&!(pend&&m>prev.length);
  if(!photo&&(!armed||same)){if(!pend)Rd.say(st.dice?(st.roll<maxR()||st.g==='10000'?'Lu. Sors les dés gardés, relance les autres.':'Lu. À toi de choisir.'):'Vide la piste, puis lance.');return}
+ if(st.tir){if(m!==1){Rd.say('Un seul dé pour le tirage : '+m+' dés dans la piste.');return}prev=D;gotRoll(v);return}
  if(!st.dice){if(m!==want()){Rd.say(pl(m)+' dans la piste, il en faut '+want()+'.'+(out.length?' '+pl(out.length)+' à côté.':''));return}prev=D;gotRoll(v);return}
  if(st.g==='10000'){const L=st.dice.length;
   if(st.skip||!s10k(st.dice,st.R).p){if(m===N){prev=D;gotRoll(v,[],'pass')}else Rd.say('Tour perdu : au suivant, avec les '+N+' dés.');return}
@@ -113,7 +119,7 @@ const RULES={yams:R=>`${R.rolls} lancer${R.rolls>1?'s':''} par tour. Bonus de ${
 10000:R=>`As ${R.as}, cinq ${R.cinq}, brelan = ${R.brelan} × la valeur, trois as ${nf(R.as3)}${R.dbl?', 4 dés identiques doublent, 5 quadruplent':''}${R.suite?`, suite de 5 dés = ${nf(R.suite)}`:''}. ${R.entree?`Il faut ${nf(R.entree)} points en un tour pour entrer. `:''}Aucun dé qui marque : le tour est perdu.${R.zil?` Trois tours nuls de suite : ${nf(R.zil)} de moins.`:''} Les 5 dés marquent : main pleine, tu ${R.plein?'dois':'peux'} relancer les 5. Quand quelqu’un atteint ${nf(R.but)}${R.exact?' pile':''}, on finit le tour de table et le plus haut gagne.`};
 function render(){$('setup').hidden=!!st;$('play').hidden=!st;if(!st){setupView();if(Rd.on)Rd.stop();$('start').textContent='Caméra de cet appareil';return}
  Rd.want=want();Rd.max=NG[st.g];const g=st.g,v=st.dice;$('undo').disabled=!hist.length;$('voice').textContent='Voix : '+(voice?'oui':'non');$('voice').setAttribute('aria-pressed',voice);
- const m=maxR(),info=g==='10000'?`Tour : ${nf(st.run)} pts, ${st.n} dé${st.n>1?'s':''}`:g==='421'&&st.ph==='charge'||m===1?(g==='421'&&m>1?`Charge, lancer ${st.roll} sur ${m}`:g==='yams'?'Un seul lancer':st.best?'Rampo, un lancer':st.ph==='charge'?'Charge, un lancer':'Un seul lancer'):`Lancer ${st.roll} sur ${m}`;
+ const m=maxR(),info=st.tir?'Qui commence ?':g==='10000'?`Tour : ${nf(st.run)} pts, ${st.n} dé${st.n>1?'s':''}`:g==='421'&&st.ph==='charge'||m===1?(g==='421'&&m>1?`Charge, lancer ${st.roll} sur ${m}`:g==='yams'?'Un seul lancer':st.best?'Rampo, un lancer':st.ph==='charge'?'Charge, un lancer':'Un seul lancer'):`Lancer ${st.roll} sur ${m}`;
  $('who').innerHTML=st.over?`<b>${esc(st.over)}</b>`:`<b>${esc(cur())}</b><span>${info}</span>`;
  $('vals').innerHTML=prop?prop.v.map((n,i)=>die(n,i,0)).join('')+prop.held.map(n=>die(n,0,1,'span')).join(''):v&&!st.over?v.map((n,i)=>die(n,i,!fix&&st.sel.includes(i))).join(''):'';$('ok').setAttribute('aria-pressed',cfg.ok!==false);$('ok').textContent='Valider les lancers : '+(cfg.ok!==false?'oui':'non');
  let h='',msg=st.note;const btn=(a,t,c='',dis)=>`<button data-a="${a}" class="${c}" ${dis?'disabled':''}>${t}</button>`;
@@ -127,9 +133,10 @@ function render(){$('setup').hidden=!!st;$('play').hidden=!st;if(!st){setupView(
   h+='<div class="row" style="margin-top:8px">'+btn('re','Relire ces dés')+btn('fix',fix?'Fini de corriger':'Corriger un dé')+(g!=='10000'&&st.roll>1?btn('less','Compter un lancer de moins'):'')+'</div>'}
  if(pend&&v){msg=`${pl(pend.v.length)} relancé${pend.v.length>1?'s':''} (${pend.v.join(', ')}). Touche ${pend.k>1?'les '+pend.k+' dés que tu as gardés':'le dé que tu as gardé'}.`;h='<div class="row">'+btn('nop','Ignorer ce lancer')+'</div>'}
  if(fix&&v)msg='Touche un dé pour changer sa valeur.';
- if(prop){msg='Lancer lu. Touche un dé pour le corriger.';h='<div class="row">'+btn('okroll','Valider le lancer','go big')+btn('noroll','Ignorer')+'</div>'}
+ if(st.tir&&!prop){msg=(st.note?st.note+' ':'')+'Lance un seul dé.';h='<p class="soft" style="margin:0 0 10px">Le plus haut commence, puis on tourne dans le sens des aiguilles d’une montre. En cas d’égalité, les ex æquo relancent.</p>'+btn('notir','Passer le tirage : '+esc(st.pl[0])+' commence')}
+ if(prop){msg='Lancer lu. Touche un dé pour le corriger.';h='<div class="row">'+btn('okroll',st.tir?'Valider ce dé':'Valider le lancer','go big')+btn('noroll','Ignorer')+'</div>'}
  $('msg').textContent=msg||(g==='421'||g==='yams'?'Vide la piste et lance les '+NG[g]+' dés.':'À toi de lancer.');$('act').innerHTML=h;$('rules').innerHTML='<p>'+RULES[g](st.R)+'</p>'+st.R.add.filter(u=>u.on).map(u=>`<p>${u.name?'<b>'+esc(u.name)+'.</b> ':''}${esc(phrase(u))}</p>`).join('');$('ev').hidden=!st.ev.length||!!prop;$('ev').textContent=st.ev.join(' · ');score()}
-function score(){const g=st.g;if(g==='yams'){const row=(n,f,c='')=>`<tr class="${c}"><td>${n}</td>${st.pl.map((_,i)=>`<td class="${i===st.i&&!st.over?'cur':''}">${f(i)}</td>`).join('')}</tr>`,T=st.s.map((x,i)=>yTot(x,st.R,st.adj[i])),C=cats(st.R).filter(c=>c.on||st.s.some(x=>x[c.k]!=null));
+function score(){const g=st.g;$('sct').textContent=st.tir?'Tirage':'Scores';if(st.tir){const t=st.tir;$('score').innerHTML='<div class="tir">'+st.pl.map((p,i)=>`<div class="${i===t.q[t.qi]?'cur':''}${t.q.includes(i)?'':' out'}"><span>${esc(p)}</span>${t.r[i]?die(t.r[i],0,0,'span'):'<b>·</b>'}</div>`).join('')+'</div>';return}if(g==='yams'){const row=(n,f,c='')=>`<tr class="${c}"><td>${n}</td>${st.pl.map((_,i)=>`<td class="${i===st.i&&!st.over?'cur':''}">${f(i)}</td>`).join('')}</tr>`,T=st.s.map((x,i)=>yTot(x,st.R,st.adj[i])),C=cats(st.R).filter(c=>c.on||st.s.some(x=>x[c.k]!=null));
   const c=c=>row(esc(c.n),p=>st.s[p][c.k]??(c.on?'·':'–'));$('score').innerHTML='<div class="scroll"><table><tr><th></th>'+st.pl.map((p,i)=>`<th class="${i===st.i&&!st.over?'cur':''}">${esc(p)}</th>`).join('')+'</tr>'+row('Total',i=>T[i].t,'t')+C.filter(c=>c.up).map(c).join('')+row(`Bonus (${st.R.seuil})`,i=>T[i].b||T[i].u+'/'+st.R.seuil)+C.filter(c=>!c.up).map(c).join('')+(st.adj.some(x=>x)?row('Règles ajoutées',i=>st.adj[i]):'')+'</table></div>'}
  else{const a=g==='421'?st.tok:st.tot,mx=g==='421'?st.pot0:st.R.but,c=st.q?st.q[st.qi]:st.i;$('score').innerHTML=(g==='421'?`<p style="margin:0 0 8px">${st.ph==='charge'?'Charge, pot : '+st.pot+' jetons':'Décharge'}</p>`:'')+'<div class="tk">'+st.pl.map((p,i)=>`<div class="${i===c&&!st.over?'cur':''}"><span>${esc(p)}</span><u><i style="width:${Math.max(0,Math.min(100,a[i]/mx*100))}%"></i></u><b>${nf(a[i])}</b></div>`).join('')+'</div>'
   +(g==='421'&&st.res.length?'<p>'+st.res.map(r=>esc(st.pl[r.i])+' : '+esc(r.n)).join('<br>')+'</p>':'')}}
@@ -142,7 +149,7 @@ const resumeR=(g,R0)=>{const R=cleanR(g,R0),n=PAR[g].filter(p=>R[p[0]]!==p[2]).l
 let gere=false;
 function setupView(){archView();document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===cfg.g));$('rsum').textContent=resumeR(cfg.g,cfg.rules[cfg.g]);
  const min=cfg.g==='421'?2:1,n=cfg.sel.length;$('pls').innerHTML=cfg.prof.map((p,i)=>{const k=cfg.sel.indexOf(p);return gere?`<button class="pf del" data-del="${i}" aria-label="Supprimer le profil ${esc(p)}">${esc(p)}<b>×</b></button>`:`<button class="pf" data-pf="${i}" aria-pressed="${k>=0}">${esc(p)}${k>=0?`<b>${k+1}</b>`:''}</button>`}).join('')||'<p class="soft">Aucun profil.</p>';
- $('plh').textContent=gere?'Touche un profil pour le supprimer.':n?`${n} joueur${n>1?'s':''}. Les numéros donnent l’ordre de jeu.`:'Touche les joueurs de la partie, dans l’ordre de jeu.';$('gere').textContent=gere?'Terminé':'Supprimer des profils';$('none').hidden=gere||!n;$('go').disabled=n<min;$('go').textContent=n<min?(min===2?'Choisis au moins 2 joueurs':'Choisis au moins un joueur'):'Commencer'}
+ $('plh').textContent=gere?'Touche un profil pour le supprimer.':n?`${n} joueur${n>1?'s':''}. Les numéros suivent la table, dans le sens des aiguilles d’une montre. Le dé dira qui commence.`:'Touche les joueurs dans l’ordre où ils sont assis, dans le sens des aiguilles d’une montre.';$('gere').textContent=gere?'Terminé':'Supprimer des profils';$('none').hidden=gere||!n;$('go').disabled=n<min;$('go').textContent=n<min?(min===2?'Choisis au moins 2 joueurs':'Choisis au moins un joueur'):'Commencer'}
 
 // --- événements ---
 $('games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.g=b.dataset.g;save();setupView()}};
@@ -153,19 +160,19 @@ $('rmod').onclick=()=>Editeur.open(cfg.g,cfg.rules[cfg.g],{jeu:false,onok(R){cfg
 $('rjeu').onclick=()=>{if(!st||st.over)return;Editeur.open(st.g,st.R,{jeu:true,onok(R,keep){if(keep)cfg.rules[st.g]=JSON.parse(JSON.stringify(R));act(()=>{st.R=R;if(st.g==='10000'&&st.dice)st.sel=s10k(st.dice,R).idx;
  if(st.g==='421'&&!st.res.length&&!st.best&&!st.qi)st.max=st.ph==='charge'?R.charge:R.rolls;
  if(st.g==='yams'&&!openC().length){next();turnY()}})}})};
-$('go').onclick=()=>{newGame();speak('C’est parti. '+cur()+' commence.')};
+$('go').onclick=()=>{newGame();speak(st.tir?'Qui commence ? '+cur()+', lance un seul dé.':'C’est parti. '+cur()+' commence.')};
 $('undo').onclick=()=>{if(hist.length){st=norm(JSON.parse(hist.pop()));armed=false;pend=prop=null;fix=false;save();render()}};
 $('ok').onclick=()=>{cfg.ok=cfg.ok===false;save();render()};
 $('voice').onclick=()=>{voice=!voice;save();render()};
 const leave=()=>{const id=st.id;$('qd').close();st=null;hist=[];prop=pend=null;drop(id);save();render();scrollTo(0,0)};
 $('quit').onclick=()=>{$('qt').textContent=st.over?'Partie terminée':'Quitter la partie ?';$('qe').textContent='';$('qd').showModal()};
 $('qs').onclick=()=>{if(keepGame())leave();else $('qe').textContent='Enregistrement impossible : la mémoire de Safari est pleine ou bloquée.'};$('qn').onclick=leave;$('qc').onclick=()=>$('qd').close();
-$('hand').onclick=()=>{if(st.over)return;if(prop){okRoll();fix=true;render();return}if(st.skip||(st.g==='10000'?st.dice:st.roll>=maxR())){$('msg').textContent='Fais d’abord ton choix.';return}pend=null;fix=true;act(()=>{st.roll++;st.note='';st.ev=[];const s=st.sel;setDice(st.dice||Array(want()).fill(1));if(st.g!=='10000')st.sel=s})};
+$('hand').onclick=()=>{if(st.over)return;if(st.tir&&!prop){prop={v:[1],held:[],edit:true};save();render();return}if(prop){const t=st.tir;okRoll();if(!t)fix=true;render();return}if(st.skip||(st.g==='10000'?st.dice:st.roll>=maxR())){$('msg').textContent='Fais d’abord ton choix.';return}pend=null;fix=true;act(()=>{st.roll++;st.note='';st.ev=[];const s=st.sel;setDice(st.dice||Array(want()).fill(1));if(st.g!=='10000')st.sel=s})};
 $('vals').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;
  if(prop){prop.v[i]=prop.v[i]%6+1;prop.edit=true;save();render();return}
  if(fix){act(()=>{st.dice[i]=st.dice[i]%6+1;if(st.g==='10000')st.sel=s10k(st.dice,st.R).idx});return}
  act(()=>{st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i]});if(pend&&st.sel.length===pend.k)newRoll(pend.v,st.sel.map(i=>st.dice[i]))};
-$('act').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':');if(a==='fix'){fix=!fix;if(!fix)act(fx);render();return}if(a==='okroll'){okRoll();return}if(a==='noroll'){prop=null;save();render();return}if(a==='nop'){pend=null;armed=false;render();return}
+$('act').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':');if(a==='fix'){fix=!fix;if(!fix)act(fx);render();return}if(a==='notir'){act(()=>{delete st.tir;st.note=st.pl[0]+' commence.'});return}if(a==='okroll'){okRoll();return}if(a==='noroll'){prop=null;save();render();return}if(a==='nop'){pend=null;armed=false;render();return}
  if(a==='again'){newGame(st.pl.slice());return}if(a==='re'){if(Rd.on||Rd.remote&&Lien.pair){reread=true;Rd.hist=[];Rd.say('Je relis…')}else $('hint').textContent='Démarre une caméra ou touche un dé pour le corriger.';return}
  if(a==='less'){act(()=>{st.roll--});return}if(fix){fix=false;act(fx);if(st.over||st.skip){render();return}}A[a](x)};
 $('start').onclick=async()=>{if(Rd.on){Rd.stop();setTimeout(link);$('start').textContent='Caméra de cet appareil'}else if(await Rd.start())$('start').textContent='Arrêter la caméra';link()};
