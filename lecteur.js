@@ -1,7 +1,7 @@
 // Caméra + lecture en continu. Rd.onread(valeurs, dés, photo, valeurs hors piste) quand les dés de la piste sont immobiles.
 const Rd={on:false,remote:false,send:null,zoom:1,hist:[],tray:null,noTray:false,max:5,onread:null,onframe:null};
 {const $=i=>document.getElementById(i),vid=$('vid'),ov=$('ov'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
- const wk=Rd.noWorker?null:new Worker('lecture.js?v=15');
+ const wk=Rd.noWorker?null:new Worker('lecture.js?v=16');
  let still=false,hint=null,n=0,miss=0,lastX=[];const say=Rd.say=t=>$('hint').textContent=t;
  const s=n=>n>1?'s':'',cap=D=>D.length>Rd.max?D.slice().sort((a,b)=>(b.v?1:0)-(a.v?1:0)||b.q-a.q).slice(0,Rd.max):D;
  const near=(o,f)=>f.find(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.3);

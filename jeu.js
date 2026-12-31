@@ -4,6 +4,7 @@ const NG={yams:5,421:3,10000:5};let fix=false,st=null,hist=[],cfg={g:'yams',prof
 const die=(n,i,sel,tag='button')=>`<${tag} class="die${sel?' sel':''}" ${tag==='button'?`data-d="${i}" aria-label="Dé ${i+1} : ${n}. Toucher pour changer"`:''}>${Array.from({length:9},(_,k)=>`<i class="${F[n-1].includes(k)?'p':''}"></i>`).join('')}</${tag}>`;
 const P=Voix.phrases,speak=t=>{Voix.on=voice;Voix.dire(t)};let dit='';
 const GET=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},PUT=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const GET2=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let arch=GET(KEY+'-parties',[]);if(!Array.isArray(arch))arch=[];
 // en continu : seulement la partie en cours, le lancer à valider et 25 étapes d'« Annuler ». Une partie n'entre dans la liste que si on le demande en quittant.
 const save=()=>{const ok=PUT(KEY,{st,cfg,voice,prop,hist:hist.slice(-25),at:Date.now()});if(st&&st.id)backup();return ok};
@@ -48,7 +49,7 @@ function tirer(v){const t=st.tir,p=t.q[t.qi];t.r[p]=v;st.note=`${st.pl[p]} fait 
  const w=W[0];st.pl=st.pl.slice(w).concat(st.pl.slice(0,w));delete st.tir;st.note+=` ${st.pl[0]} commence !`}
 const okRoll=()=>{const p=prop;prop=null;newRoll(p.v,p.held,p.before)};
 const PRE=b=>{if(b==='pass'){lose10();st.note='';dit=''}else if(b&&b.k){st.sel=b.k;go10()}};
-function newRoll(v,held,before){const snap=JSON.stringify(st);if(st.tir){act(()=>tirer(v[0]));armed=false;low=0;pend=null;speak(st.note+' '+(st.tir?P.tour(cur()):''));return}
+function newRoll(v,held,before){const snap=JSON.stringify(st);if(st.tir){act(()=>tirer(v[0]));armed=false;low=0;pend=null;speak(P.tire(st.note)+' '+(st.tir?P.tour(cur()):''));return}
  act(()=>{PRE(before);st.roll++;st.note='';st.ev=[];setDice(v,held);fx()});last={n:v.length,v:v.slice(),held,before,snap};sorti=false;armed=false;low=0;pend=null;announce()}
 function redo(v){const l=last;let h;do h=hist.pop();while(h!==undefined&&h!==l.snap);st=norm(JSON.parse(l.snap));newRoll(v,l.held,l.before);Rd.say('Dés relus.')}
 function announce(){const v=st.dice,E=st.ev.length?'. '+st.ev.join('. '):'';if(st.over){speak(P.fin(st.over));return}if(st.skip){speak(st.ev.join('. '));return}const L=cfg.ok===false?P.lu(v)+' ':'';
@@ -96,14 +97,14 @@ Rd.onread=(v,D,photo,out=[])=>{if(!st||st.over)return;const N=NG[st.g],m=v.lengt
  if(out.length===k&&minus(st.dice,out)){gotRoll(v,out);return}
  if(st.sel.length===k){gotRoll(v,st.sel.map(i=>st.dice[i]));return}
  if(new Set(st.dice).size===1){gotRoll(v,st.dice.slice(0,k));return}
- pend={v,k};render();speak('Quels dés as-tu gardés ?')};
-function go10(){const s=selScore();st.run+=s.p;const g=st.sel.map(i=>st.dice[i]),left=st.dice.length-st.sel.length;st.n=left||5;st.kept=left?st.kept.concat(g):[];st.note=left?`Garde ces dés hors de la piste et relance ${pl(left)}.`:'Main pleine ! Relance les 5 dés.';next()}
+ pend={v,k};render();speak(P.quels())};
+function go10(){const s=selScore();st.run+=s.p;const g=st.sel.map(i=>st.dice[i]),left=st.dice.length-st.sel.length;st.n=left||5;st.kept=left?st.kept.concat(g):[];st.note=left?`Garde ces dés hors de la piste et relance ${pl(left)}.`:'Main pleine ! Relance les 5 dés.';dit=left?P.garde(st.note):P.pleine(st.note);next()}
 
 // --- actions ---
 const A={
  cat(k){act(()=>{const p=st.i,x=st.s[p],c=cats(st.R).find(c=>String(c.k)===k),v=c.f(st.dice);let more='';if(st.R.yplus&&new Set(st.dice).size===1&&x[11]>0){st.adj[p]+=st.R.yplus;more=` Yams supplémentaire : ${st.R.yplus} de plus.`}x[k]=v;st.note=`${st.pl[p]} : ${c.n}, ${v} points.${more}`;dit=P.case(st.pl[p],c.n,v)+more;next();turnY()});after()},
- skip(){act(()=>{st.note=`${st.pl[st.i]} perd son tour.`;if(st.g==='yams'){next();turnY()}else lose10()});after()},
- keep(){act(()=>{const h=h421(st.dice,st.R),me=st.q[st.qi];st.res.push({i:me,...h,k:st.dice.join('')});if(st.ph==='decharge'&&!st.best&&st.qi===0)st.max=st.roll;st.note=`${st.pl[me]} : ${h.n}.`;if(h.nen&&st.R.nen&&st.ph==='charge'){const k=Math.min(st.R.nen,st.pot);if(k){st.pot-=k;st.tok[me]+=k;st.note+=` ${k} jeton${k>1?'s':''} d’office.`}}next();st.qi++;if(st.qi>=st.q.length)round()});after()},
+ skip(){act(()=>{st.note=`${st.pl[st.i]} perd son tour.`;dit=' ';if(st.g==='yams'){next();turnY()}else lose10()});after()},
+ keep(){act(()=>{const h=h421(st.dice,st.R),me=st.q[st.qi];st.res.push({i:me,...h,k:st.dice.join('')});if(st.ph==='decharge'&&!st.best&&st.qi===0)st.max=st.roll;st.note=`${st.pl[me]} : ${h.n}.`;dit=' ';if(h.nen&&st.R.nen&&st.ph==='charge'){const k=Math.min(st.R.nen,st.pot);if(k){st.pot-=k;st.tok[me]+=k;st.note+=` ${k} jeton${k>1?'s':''} d’office.`}}next();st.qi++;if(st.qi>=st.q.length)round()});after()},
  cont(){act(go10);after(true)},
  bank(){act(()=>{const p=st.run+selScore().p,i=st.i;if(st.R.exact&&st.tot[i]+p>st.R.but)st.note=`${st.pl[i]} dépasse ${nf(st.R.but)} : les ${nf(p)} points du tour ne comptent pas.`;else{st.tot[i]+=p;st.in[i]=1;st.nul[i]=0;st.note=`${st.pl[i]} encaisse ${nf(p)}.`;dit=P.banque(st.pl[i],p)}pass()});after()},
  lost(){act(lose10);after()}};
@@ -114,11 +115,11 @@ function pass(){next();st.run=0;st.n=5;st.kept=[];st.i=(st.i+1)%st.pl.length;if(
 const selScore=()=>{const v=st.sel.map(i=>st.dice[i]),s=s10k(v,st.R);return{p:s.p,ok:v.length>0&&s.idx.length===v.length}};
 function round(){const R=st.res,lo=Math.min(...R.map(r=>r.r)),hi=Math.max(...R.map(r=>r.r)),W=R.filter(r=>r.r===lo);
  if(!st.best){const b=R.find(r=>r.r===hi);st.best={t:b.t,n:b.n,i:lo===hi?null:b.i}}
- if(W.length>1){st.note=`Rampo entre ${W.map(r=>st.pl[r.i]).join(' et ')} : un seul lancer.`;st.q=W.map(r=>r.i);st.qi=0;st.max=1;st.res=[];return}
+ if(W.length>1){st.note=`Rampo entre ${W.map(r=>st.pl[r.i]).join(' et ')} : un seul lancer.`;dit=P.rampo();st.q=W.map(r=>r.i);st.qi=0;st.max=1;st.res=[];return}
  if(st.best.i==null)st.best.i=R.find(r=>r.r===hi).i;
  const L=W[0].i,B=st.best;let n;
- if(st.ph==='charge'){n=Math.min(B.t,st.pot);st.pot-=n;st.tok[L]+=n;st.note=`${B.n} : ${st.pl[L]} prend ${n} jeton${n>1?'s':''}.`;if(!st.pot){st.ph='decharge';st.note+=' Pot vide, place à la décharge.'}}
- else{n=Math.min(B.t,st.tok[B.i]);st.tok[B.i]-=n;st.tok[L]+=n;st.note=`${B.n} : ${st.pl[B.i]} donne ${n} jeton${n>1?'s':''} à ${st.pl[L]}.`}
+ if(st.ph==='charge'){n=Math.min(B.t,st.pot);st.pot-=n;st.tok[L]+=n;st.note=`${B.n} : ${st.pl[L]} prend ${n} jeton${n>1?'s':''}.`;dit=P.prend(st.pl[L],n);if(!st.pot){dit+=P.vide();st.ph='decharge';st.note+=' Pot vide, place à la décharge.'}}
+ else{n=Math.min(B.t,st.tok[B.i]);st.tok[B.i]-=n;st.tok[L]+=n;st.note=`${B.n} : ${st.pl[B.i]} donne ${n} jeton${n>1?'s':''} à ${st.pl[L]}.`;dit=P.prend(st.pl[L],n)}
  if(st.ph==='decharge'&&st.tok.some(t=>t===st.pot0)){st.over=st.pl[st.tok.indexOf(st.pot0)]+' a les '+st.pot0+' jetons et perd la partie !';return}
  const N=st.pl.length;st.q=[];for(let k=0;k<N;k++){const j=(L+k)%N;if(st.ph==='charge'||st.tok[j]>0)st.q.push(j)}
  st.qi=0;st.res=[];st.best=null;st.max=st.ph==='charge'?st.R.charge:st.R.rolls}
@@ -174,12 +175,15 @@ $('go').onclick=()=>{newGame();speak(P.debut(cur(),!!st.tir))};
 $('undo').onclick=()=>{if(hist.length){last=null;st=norm(JSON.parse(hist.pop()));armed=false;pend=prop=null;fix=false;save();render()}};
 $('ok').onclick=()=>{cfg.ok=cfg.ok===false;save();render()};
 // réglages de la voix
-const vxView=()=>{const L=Voix.liste(),c=Voix.choix();$('von').checked=voice;$('vsel').innerHTML=L.map(v=>`<option value="${esc(v.voiceURI)}" ${c&&v.voiceURI===c.voiceURI?'selected':''}>${esc(v.name)}${/^fr[-_]CA/i.test(v.lang)?' (Québec)':/^fr[-_]BE/i.test(v.lang)?' (Belgique)':/^fr[-_]CH/i.test(v.lang)?' (Suisse)':''}</option>`).join('')||'<option>Aucune voix française trouvée</option>';$('vrate').value=Voix.rate;$('vfun').checked=Voix.fun;
- $('vinfo').textContent=!L.length?'L’appareil n’a pas donné de voix française.':L.some(Voix.top)?'La plus naturelle est choisie d’office.':'Safari ne propose que les voix d’origine de l’appareil. Celles téléchargées dans les Réglages n’apparaissent pas ici.'};
+const vxView=()=>{const L=Voix.liste(),c=Voix.choix();$('von').checked=voice;$('vsel').innerHTML=(Voix.prete()?`<option value="moi" ${Voix.moi()?'selected':''}>Voix enregistrée</option>`:'')+L.map(v=>`<option value="${esc(v.voiceURI)}" ${!Voix.moi()&&c&&v.voiceURI===c.voiceURI?'selected':''}>${esc(v.name)}${/^fr[-_]CA/i.test(v.lang)?' (Québec)':/^fr[-_]BE/i.test(v.lang)?' (Belgique)':/^fr[-_]CH/i.test(v.lang)?' (Suisse)':''}</option>`).join('')||'<option>Aucune voix française trouvée</option>';$('vrate').value=Voix.rate;$('vfun').checked=Voix.fun;
+ $('vkey').hidden=Voix.prete();$('vinfo').textContent=Voix.moi()?'Un prénom ou un texte ajouté après l’enregistrement est lu par la voix de l’appareil.':!L.length?'L’appareil n’a pas donné de voix française.':L.some(Voix.top)?'La plus naturelle est choisie d’office.':'Safari ne propose que les voix d’origine de l’appareil. Celles téléchargées dans les Réglages n’apparaissent pas ici.'};
+// clé de la voix enregistrée : reçue par le lien (#voix=…) ou collée, gardée sur l'appareil, jamais sur le site
+const cleVoix=async(k,neuf)=>{try{await Voix.charger(k);try{localStorage.setItem('piste-voix',k)}catch(e){}if(neuf){Voix.uri='moi';voice=Voix.on=true;vxSave()}return true}catch(e){return false}};
+$('vkgo').onclick=async()=>{const m=/[\w-]{43}/.exec($('vk').value);const ok=m&&await cleVoix(m[0],true);$('vk').value='';vxView();if(ok)essai();else $('vinfo').textContent='Ce lien ne marche pas. Vérifie qu’il est complet.'};
 const vxSave=()=>{cfg.vx={uri:Voix.uri,rate:Voix.rate,fun:Voix.fun};save()};
 $('voice').onclick=$('vset').onclick=()=>{vxView();$('vd').showModal()};$('vok').onclick=()=>$('vd').close();
-const essai=()=>Voix.dire('Oh, un full ! Bien joué. À toi, '+(st?cur():cfg.prof[0]||'Max')+'.',true);
-$('von').onchange=e=>{voice=Voix.on=e.target.checked;save();if(st)render();if(voice)essai();else try{speechSynthesis.cancel()}catch(x){}};
+const essai=()=>Voix.dire(P.yams(8,'Full',true)+' '+P.case('',' ',25)+' '+P.tour(st?cur():cfg.prof[0]||'Max'),true);
+$('von').onchange=e=>{voice=Voix.on=e.target.checked;save();if(st)render();if(voice)essai();else Voix.tais()};
 $('vsel').onchange=e=>{Voix.uri=e.target.value;vxSave();essai()};$('vrate').onchange=e=>{Voix.rate=Math.max(.7,Math.min(1.4,+e.target.value||1));vxSave();essai()};$('vfun').onchange=e=>{Voix.fun=e.target.checked;vxSave()};$('vtry').onclick=essai;
 try{speechSynthesis.addEventListener('voiceschanged',()=>$('vd').open&&vxView())}catch(e){}
 const leave=()=>{const id=st.id;$('qd').close();st=null;hist=[];prop=pend=null;drop(id);save();render();scrollTo(0,0)};
@@ -209,6 +213,7 @@ setInterval(tell,2000);Lien.open(code,'jeu');link();
 const wake=async()=>{try{if(!document.hidden)await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});
 {const d=GET(KEY,{});if(d.cfg&&NG[d.cfg.g]&&typeof d.cfg==='object'){cfg={...cfg,...d.cfg};delete cfg.pl;const ps=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,14)))]:null;cfg.prof=ps(cfg.prof)||[];cfg.sel=(ps(cfg.sel)||[]).filter(x=>cfg.prof.includes(x)).slice(0,8);if(!cfg.rules||typeof cfg.rules!=='object')cfg.rules={10000:{dbl:cfg.dbl!==false,suite:cfg.s5===false?0:1500}};for(const g in NG)cfg.rules[g]=cleanR(g,cfg.rules[g])}if(d.voice!=null)voice=!!d.voice;Voix.on=voice;if(cfg.vx){Voix.uri=String(cfg.vx.uri||'');Voix.rate=Math.max(.7,Math.min(1.4,+cfg.vx.rate||1));Voix.fun=cfg.vx.fun!==false}
  if(valid(d.st)){d.st.id??=Date.now().toString(36);resume(d.st,d.hist,d.prop);if(!st.over)Rd.say('Partie reprise là où elle en était.')}render();save()}
+{const m=/^#voix=([\w-]{43})$/.exec(location.hash);if(m)history.replaceState(null,'',location.pathname+location.search);const k=m?m[1]:GET2('piste-voix');if(k)cleVoix(k,!!m).then(ok=>{if(m)$(st?'msg':'plh').textContent=ok?'Voix enregistrée activée sur cet appareil.':'Le lien de la voix ne marche pas.'})}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 try{navigator.storage?.persist?.()}catch(e){}
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Piste de dés</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5c1022">
-<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=15"></head><body><main>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=16"></head><body><main>
 <section id="setup"><h1>Piste de dés</h1><p style="margin:0 0 14px">Tu lances de vrais dés. L’iPhone les lit, cet écran compte les points.</p>
 <div id="games"><button data-g="yams">Yams<small>5 dés</small></button><button data-g="421">421<small>3 dés, jetons</small></button><button data-g="10000">10 000<small>5 dés</small></button></div>
 <h2>Joueurs</h2><p id="plh" class="soft" role="status" style="margin:0 0 8px"></p><div id="pls"></div><form id="padd" class="pl"><input type="text" id="pnew" maxlength="14" placeholder="Nouveau profil" aria-label="Nom du nouveau profil" autocomplete="off"><button>Ajouter</button></form><div class="row"><button id="none">Tout désélectionner</button><button id="gere">Supprimer des profils</button></div>
@@ -14,16 +14,16 @@
 <div class="row" style="justify-content:center;margin-top:8px"><button id="zm">Zoom ×1</button><button id="tr">Piste : oui</button></div></div>
 <div id="pb"><div id="who"></div><div class="row" id="vals" style="min-height:52px"></div><p id="ev" role="status" hidden></p><p id="msg" role="status"></p><div id="act"></div></div>
 <div id="pc"><h2 id="sct">Scores</h2><div id="score"></div><details><summary>Règles appliquées et réglage de la piste</summary><div id="rules"></div><p>Piste : fond uni et coloré (vert, rouge, bleu), entière dans l’image, téléphone à plat au-dessus. Le trait pointillé montre ce que l’appli prend pour la piste. S’il est mal placé, touche le fond de la piste dans l’image. Laisse un peu de table visible autour : les dés gardés y sont lus aussi.</p><p>Relancer : sors les dés gardés de la piste, ramasse les autres, lance. Si l’appli ne voit pas lesquels tu as gardés, elle te demande de les toucher. Sans piste, mets « Piste : non ». Si un dé est mal lu, « Corriger un dé » puis touche-le.</p></details></div></section><dialog id="qd" aria-labelledby="qt"><h2 id="qt">Quitter la partie ?</h2><p class="soft">Enregistrée, tu la retrouveras sur l’accueil. Sinon, ses scores sont perdus.</p><button class="go" id="qs">Enregistrer et quitter</button><button id="qn">Quitter sans enregistrer</button><button id="qc">Continuer la partie</button><p id="qe" role="alert"></p></dialog>
-<dialog id="vd" aria-labelledby="vt"><h2 id="vt">Voix</h2><label class="ck"><input type="checkbox" id="von">Annoncer les lancers à voix haute</label><label class="vl">Voix<select id="vsel"></select></label><label class="vl">Vitesse<input type="range" id="vrate" min="0.7" max="1.4" step="0.05"></label><label class="ck"><input type="checkbox" id="vfun">Petits commentaires variés</label><p id="vinfo" class="soft"></p><button id="vtry">Écouter</button><button class="go" id="vok">Terminé</button></dialog>
+<dialog id="vd" aria-labelledby="vt"><h2 id="vt">Voix</h2><label class="ck"><input type="checkbox" id="von">Annoncer les lancers à voix haute</label><label class="vl">Voix<select id="vsel"></select></label><label class="vl">Vitesse<input type="range" id="vrate" min="0.7" max="1.4" step="0.05"></label><label class="ck"><input type="checkbox" id="vfun">Petits commentaires variés</label><p id="vinfo" class="soft"></p><div id="vkey" class="pl"><input type="text" id="vk" placeholder="Lien de la voix enregistrée" aria-label="Lien de la voix enregistrée" autocomplete="off"><button id="vkgo">Activer</button></div><button id="vtry">Écouter</button><button class="go" id="vok">Terminé</button></dialog>
 <section id="edr"><h1 id="et"></h1><p id="ei" class="soft"></p><div class="row"><button class="go" id="eok">Enregistrer</button><button id="eno">Fermer sans changer</button><button id="ecl">Valeurs classiques</button></div>
 <label class="ck" id="ek" hidden><input type="checkbox" id="keep" checked>Garder aussi pour les prochaines parties</label>
 <h2>Règles ajoutées</h2><div id="el"></div><h2>Ajouter une règle</h2><div id="ef"></div><h2>Idées à reprendre</h2><div id="ex"></div><h2>Règles existantes</h2><div id="ep"></div></section><p id="diag" style="color:var(--soft);font-size:14px;text-align:center"></p></main>
-<script src="vendor/mqtt.min.js?v=15"></script>
-<script src="vendor/qrcode.js?v=15"></script>
-<script src="vendor/peerjs.min.js?v=15"></script><script src="lien.js?v=15"></script>
-<script src="regles.js?v=15"></script>
-<script src="lecteur.js?v=15"></script>
-<script src="voix.js?v=15"></script>
-<script src="editeur.js?v=15"></script>
-<script src="jeu.js?v=15"></script>
+<script src="vendor/mqtt.min.js?v=16"></script>
+<script src="vendor/qrcode.js?v=16"></script>
+<script src="vendor/peerjs.min.js?v=16"></script><script src="lien.js?v=16"></script>
+<script src="regles.js?v=16"></script>
+<script src="lecteur.js?v=16"></script>
+<script src="voix.js?v=16"></script>
+<script src="editeur.js?v=16"></script>
+<script src="jeu.js?v=16"></script>
 </body></html>
