@@ -2,7 +2,7 @@
 const F=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]],KEY='piste-des';
 const NG={yams:5,421:3,10000:5};let fix=false,st=null,hist=[],cfg={g:'yams',prof:['Olive','Max','Ju','Chris','Léa','Zel','Nj','Juju'],sel:[],rules:{}},voice=true,armed=true,low=0,prev=null,reread=false,pend=null,prop=null;
 const die=(n,i,sel,tag='button')=>`<${tag} class="die${sel?' sel':''}" ${tag==='button'?`data-d="${i}" aria-label="Dé ${i+1} : ${n}. Toucher pour changer"`:''}>${Array.from({length:9},(_,k)=>`<i class="${F[n-1].includes(k)?'p':''}"></i>`).join('')}</${tag}>`;
-const speak=t=>{if(!voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}};
+const P=Voix.phrases,speak=t=>{Voix.on=voice;Voix.dire(t)};let dit='';
 const GET=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},PUT=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let arch=GET(KEY+'-parties',[]);if(!Array.isArray(arch))arch=[];
 // en continu : seulement la partie en cours, le lancer à valider et 25 étapes d'« Annuler ». Une partie n'entre dans la liste que si on le demande en quittant.
@@ -41,19 +41,19 @@ function fx(){if(!st.dice)return;const p=st.q?st.q[st.qi]:st.i;for(const u of st
   if(u.e==='skip'){st.skip=true;st.ev.push(t+'tour perdu')}
   if(u.e==='win')st.over=`${who} gagne ! ${titre(u)}`;if(u.e==='lose')st.over=`${who} perd la partie ! ${titre(u)}`}}
 // un lancer lu attend la validation du joueur (réglage « Valider les lancers »)
-function gotRoll(v,held=[],before){if(cfg.ok===false){newRoll(v,held,before);return}prop={v:v.slice(),held,before};armed=false;low=0;save();render();speak(v.join(' '))}
+function gotRoll(v,held=[],before){if(cfg.ok===false){newRoll(v,held,before);return}prop={v:v.slice(),held,before};armed=false;low=0;save();render();speak(P.lu(v.concat(held)))}
 // qui commence : un dé chacun, le plus haut commence, les ex æquo relancent. Puis on tourne dans l'ordre de la table.
 function tirer(v){const t=st.tir,p=t.q[t.qi];t.r[p]=v;st.note=`${st.pl[p]} fait ${v}.`;t.qi++;if(t.qi<t.q.length)return;
  const hi=Math.max(...t.q.map(i=>t.r[i])),W=t.q.filter(i=>t.r[i]===hi);if(W.length>1){st.note+=` Égalité à ${hi} entre ${W.map(i=>st.pl[i]).join(' et ')} : ils relancent.`;t.q=W;t.qi=0;W.forEach(i=>t.r[i]=null);return}
  const w=W[0];st.pl=st.pl.slice(w).concat(st.pl.slice(0,w));delete st.tir;st.note+=` ${st.pl[0]} commence !`}
 const okRoll=()=>{const p=prop;prop=null;newRoll(p.v,p.held,p.before)};
-const PRE=b=>{if(b==='pass'){lose10();st.note=''}else if(b&&b.k){st.sel=b.k;go10()}};
-function newRoll(v,held,before){const snap=JSON.stringify(st);if(st.tir){act(()=>tirer(v[0]));armed=false;low=0;pend=null;speak(st.note+(st.tir?' À '+cur()+' de lancer.':''));return}
+const PRE=b=>{if(b==='pass'){lose10();st.note='';dit=''}else if(b&&b.k){st.sel=b.k;go10()}};
+function newRoll(v,held,before){const snap=JSON.stringify(st);if(st.tir){act(()=>tirer(v[0]));armed=false;low=0;pend=null;speak(st.note+' '+(st.tir?P.tour(cur()):''));return}
  act(()=>{PRE(before);st.roll++;st.note='';st.ev=[];setDice(v,held);fx()});last={n:v.length,v:v.slice(),held,before,snap};sorti=false;armed=false;low=0;pend=null;announce()}
 function redo(v){const l=last;let h;do h=hist.pop();while(h!==undefined&&h!==l.snap);st=norm(JSON.parse(l.snap));newRoll(v,l.held,l.before);Rd.say('Dés relus.')}
-function announce(){const v=st.dice,E=st.ev.length?'. '+st.ev.join('. '):'';if(st.over){speak(st.over);return}if(st.skip){speak(st.ev.join('. '));return}
- if(st.g==='421')speak(h421(v,st.R).n.replace(/-/g,' ')+E);else if(st.g==='10000'){const s=s10k(v,st.R);speak((s.p?s.p+' points':'Rien. Perdu.')+E)}
- else{const b=openC().filter(c=>!c.up&&c.k!==12&&c.f(v)).sort((a,b)=>b.f(v)-a.f(v))[0];speak(v.join(' ')+(b?'. '+b.n:'')+E)}}
+function announce(){const v=st.dice,E=st.ev.length?'. '+st.ev.join('. '):'';if(st.over){speak(P.fin(st.over));return}if(st.skip){speak(st.ev.join('. '));return}const L=cfg.ok===false?P.lu(v)+' ':'';
+ if(st.g==='421')speak(P.q421(h421(v,st.R))+E);else if(st.g==='10000'){const s=s10k(v,st.R);speak(P.d10(s.p,st.run)+E)}
+ else{const b=openC().filter(c=>!c.up&&c.k!==12&&c.f(v)).sort((a,b)=>b.f(v)-a.f(v))[0];speak(L+P.yams(b?b.k:null,b?b.n:'',st.roll<maxR())+E)}}
 // cases encore libres d'un joueur
 const openC=(p=st.i)=>cats(st.R).filter(c=>c.on&&st.s[p][c.k]==null);
 // joueur suivant au Yams : on saute ceux qui ont fini leur grille
@@ -75,7 +75,7 @@ Rd.onread=(v,D,photo,out=[])=>{if(!st||st.over)return;const N=NG[st.g],m=v.lengt
  // avant validation : des dés déplacés ou reposés sont relus, et la proposition se met à jour
  if(prop){const n=prop.v.length;if(m!==n){Rd.say(pl(m)+' dans la piste au lieu de '+n+' : remets le compte, ou valide.');return}
   const still=prev&&prev.length===m&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.25)),diff=v.slice().sort().join()!==prop.v.slice().sort().join();
-  if(!still||!prop.edit){if(diff){prop.v=v.slice();prop.edit=false;prop.re=true;save();render();speak('Relu. '+v.join(' '))}if(!still)prev=D}
+  if(!still||!prop.edit){if(diff){prop.v=v.slice();prop.edit=false;prop.re=true;save();render();speak(P.relu(v))}if(!still)prev=D}
   armed=false;low=0;Rd.say(prop.re?'Dés relus. À valider.':'À valider sur l’écran.');return}
  const same=prev&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.35))&&!(pend&&m>prev.length);
  // après validation, tant que la piste n'a pas été vidée : un dé déplacé est relu, sans compter de lancer
@@ -101,14 +101,14 @@ function go10(){const s=selScore();st.run+=s.p;const g=st.sel.map(i=>st.dice[i])
 
 // --- actions ---
 const A={
- cat(k){act(()=>{const p=st.i,x=st.s[p],c=cats(st.R).find(c=>String(c.k)===k),v=c.f(st.dice);let more='';if(st.R.yplus&&new Set(st.dice).size===1&&x[11]>0){st.adj[p]+=st.R.yplus;more=` Yams supplémentaire : ${st.R.yplus} de plus.`}x[k]=v;st.note=`${st.pl[p]} : ${c.n}, ${v} points.${more}`;next();turnY()});after()},
+ cat(k){act(()=>{const p=st.i,x=st.s[p],c=cats(st.R).find(c=>String(c.k)===k),v=c.f(st.dice);let more='';if(st.R.yplus&&new Set(st.dice).size===1&&x[11]>0){st.adj[p]+=st.R.yplus;more=` Yams supplémentaire : ${st.R.yplus} de plus.`}x[k]=v;st.note=`${st.pl[p]} : ${c.n}, ${v} points.${more}`;dit=P.case(st.pl[p],c.n,v)+more;next();turnY()});after()},
  skip(){act(()=>{st.note=`${st.pl[st.i]} perd son tour.`;if(st.g==='yams'){next();turnY()}else lose10()});after()},
  keep(){act(()=>{const h=h421(st.dice,st.R),me=st.q[st.qi];st.res.push({i:me,...h,k:st.dice.join('')});if(st.ph==='decharge'&&!st.best&&st.qi===0)st.max=st.roll;st.note=`${st.pl[me]} : ${h.n}.`;if(h.nen&&st.R.nen&&st.ph==='charge'){const k=Math.min(st.R.nen,st.pot);if(k){st.pot-=k;st.tok[me]+=k;st.note+=` ${k} jeton${k>1?'s':''} d’office.`}}next();st.qi++;if(st.qi>=st.q.length)round()});after()},
- cont(){act(go10);after()},
- bank(){act(()=>{const p=st.run+selScore().p,i=st.i;if(st.R.exact&&st.tot[i]+p>st.R.but)st.note=`${st.pl[i]} dépasse ${nf(st.R.but)} : les ${nf(p)} points du tour ne comptent pas.`;else{st.tot[i]+=p;st.in[i]=1;st.nul[i]=0;st.note=`${st.pl[i]} encaisse ${nf(p)}.`}pass()});after()},
+ cont(){act(go10);after(true)},
+ bank(){act(()=>{const p=st.run+selScore().p,i=st.i;if(st.R.exact&&st.tot[i]+p>st.R.but)st.note=`${st.pl[i]} dépasse ${nf(st.R.but)} : les ${nf(p)} points du tour ne comptent pas.`;else{st.tot[i]+=p;st.in[i]=1;st.nul[i]=0;st.note=`${st.pl[i]} encaisse ${nf(p)}.`;dit=P.banque(st.pl[i],p)}pass()});after()},
  lost(){act(lose10);after()}};
-function lose10(){const i=st.i;st.note=`${st.pl[i]} perd ${nf(st.run)} points.`;st.nul[i]++;if(st.R.zil&&st.nul[i]>=3){st.nul[i]=0;st.tot[i]-=st.R.zil;st.note+=` Trois tours nuls : ${nf(st.R.zil)} de moins.`}pass()}
-const after=()=>{if(st.over)speak(st.over);else speak(st.note+' Au tour de '+cur())};
+function lose10(){const i=st.i;st.note=`${st.pl[i]} perd ${nf(st.run)} points.`;st.nul[i]++;dit=' ';if(st.R.zil&&st.nul[i]>=3){st.nul[i]=0;st.tot[i]-=st.R.zil;{const z=` Trois tours nuls : ${nf(st.R.zil)} de moins.`;st.note+=z;dit=z}}pass()}
+const after=meme=>{if(st.over)speak(P.fin(st.over));else speak((dit||st.note)+(meme?'':' '+P.tour(cur())));dit=''};
 function end(t,b){const w=st.pl.filter((_,i)=>t[i]===b);st.over=w.length>1?'Égalité : '+w.join(' et ')+' !':w[0]+' gagne !'}
 function pass(){next();st.run=0;st.n=5;st.kept=[];st.i=(st.i+1)%st.pl.length;if(st.i===0&&Math.max(...st.tot)>=st.R.but)end(st.tot,Math.max(...st.tot))}
 const selScore=()=>{const v=st.sel.map(i=>st.dice[i]),s=s10k(v,st.R);return{p:s.p,ok:v.length>0&&s.idx.length===v.length}};
@@ -128,7 +128,7 @@ const RULES={yams:R=>`${R.rolls} lancer${R.rolls>1?'s':''} par tour. Bonus de ${
 421:R=>`${st.pot0} jetons. Charge : ${R.charge} lancer${R.charge>1?'s':''}, le plus faible prend au pot la valeur du meilleur coup. Décharge : ${R.rolls} lancer${R.rolls>1?'s':''} au plus, les suivants n’en font pas plus que le premier ; le meilleur donne ses jetons au plus faible. 421 = ${R.v421} jetons, trois as = ${R.v111}, deux as = l’autre dé, brelan = sa valeur, suite = ${R.suite}, le reste = ${R.autre}. La nénette (2-2-1) est la plus faible${R.nen?` et coûte ${R.nen} jeton${R.nen>1?'s':''} pendant la charge`:''}. Égalité en bas : rampo. Celui qui finit avec tous les jetons perd.`,
 10000:R=>`As ${R.as}, cinq ${R.cinq}, brelan = ${R.brelan} × la valeur, trois as ${nf(R.as3)}${R.dbl?', 4 dés identiques doublent, 5 quadruplent':''}${R.suite?`, suite de 5 dés = ${nf(R.suite)}`:''}. ${R.entree?`Il faut ${nf(R.entree)} points en un tour pour entrer. `:''}Aucun dé qui marque : le tour est perdu.${R.zil?` Trois tours nuls de suite : ${nf(R.zil)} de moins.`:''} Les 5 dés marquent : main pleine, tu ${R.plein?'dois':'peux'} relancer les 5. Quand quelqu’un atteint ${nf(R.but)}${R.exact?' pile':''}, on finit le tour de table et le plus haut gagne.`};
 function render(){$('setup').hidden=!!st;$('play').hidden=!st;if(!st){setupView();if(Rd.on)Rd.stop();$('start').textContent='Caméra de cet appareil';return}
- Rd.want=want();Rd.max=NG[st.g];const g=st.g,v=st.dice;$('undo').disabled=!hist.length;$('voice').textContent='Voix : '+(voice?'oui':'non');$('voice').setAttribute('aria-pressed',voice);
+ Rd.want=want();Rd.max=NG[st.g];const g=st.g,v=st.dice;$('undo').disabled=!hist.length;$('voice').textContent='Voix : '+(voice?'oui':'non');
  const m=maxR(),info=st.tir?'Qui commence ?':g==='10000'?`Tour : ${nf(st.run)} pts, ${st.n} dé${st.n>1?'s':''}`:g==='421'&&st.ph==='charge'||m===1?(g==='421'&&m>1?`Charge, lancer ${st.roll} sur ${m}`:g==='yams'?'Un seul lancer':st.best?'Rampo, un lancer':st.ph==='charge'?'Charge, un lancer':'Un seul lancer'):`Lancer ${st.roll} sur ${m}`;
  $('who').innerHTML=st.over?`<b>${esc(st.over)}</b>`:`<b>${esc(cur())}</b><span>${info}</span>`;
  $('vals').innerHTML=prop?prop.v.map((n,i)=>die(n,i,0)).join('')+prop.held.map(n=>die(n,0,1,'span')).join(''):v&&!st.over?v.map((n,i)=>die(n,i,!fix&&st.sel.includes(i))).join(''):'';$('ok').setAttribute('aria-pressed',cfg.ok!==false);$('ok').textContent='Valider les lancers : '+(cfg.ok!==false?'oui':'non');
@@ -170,10 +170,18 @@ $('rmod').onclick=()=>Editeur.open(cfg.g,cfg.rules[cfg.g],{jeu:false,onok(R){cfg
 $('rjeu').onclick=()=>{if(!st||st.over)return;Editeur.open(st.g,st.R,{jeu:true,onok(R,keep){if(keep)cfg.rules[st.g]=JSON.parse(JSON.stringify(R));act(()=>{st.R=R;if(st.g==='10000'&&st.dice)st.sel=s10k(st.dice,R).idx;
  if(st.g==='421'&&!st.res.length&&!st.best&&!st.qi)st.max=st.ph==='charge'?R.charge:R.rolls;
  if(st.g==='yams'&&!openC().length){next();turnY()}})}})};
-$('go').onclick=()=>{newGame();speak(st.tir?'Qui commence ? '+cur()+', lance un seul dé.':'C’est parti. '+cur()+' commence.')};
+$('go').onclick=()=>{newGame();speak(P.debut(cur(),!!st.tir))};
 $('undo').onclick=()=>{if(hist.length){last=null;st=norm(JSON.parse(hist.pop()));armed=false;pend=prop=null;fix=false;save();render()}};
 $('ok').onclick=()=>{cfg.ok=cfg.ok===false;save();render()};
-$('voice').onclick=()=>{voice=!voice;save();render()};
+// réglages de la voix
+const vxView=()=>{const L=Voix.liste(),c=Voix.choix();$('von').checked=voice;$('vsel').innerHTML=L.map(v=>`<option value="${esc(v.voiceURI)}" ${c&&v.voiceURI===c.voiceURI?'selected':''}>${esc(v.name)}${/^fr[-_]CA/i.test(v.lang)?' (Québec)':/^fr[-_]BE/i.test(v.lang)?' (Belgique)':/^fr[-_]CH/i.test(v.lang)?' (Suisse)':''}</option>`).join('')||'<option>Aucune voix française trouvée</option>';$('vrate').value=Voix.rate;$('vfun').checked=Voix.fun;
+ $('vinfo').textContent=!L.length?'L’appareil n’a pas donné de voix française.':L.some(Voix.top)?'La plus naturelle est choisie d’office.':'Pour une voix plus naturelle : Réglages de l’iPad, Accessibilité, contenu énoncé, Voix, Français, puis télécharge une version « améliorée » ou « premium ». Rouvre ensuite la page.'};
+const vxSave=()=>{cfg.vx={uri:Voix.uri,rate:Voix.rate,fun:Voix.fun};save()};
+$('voice').onclick=$('vset').onclick=()=>{vxView();$('vd').showModal()};$('vok').onclick=()=>$('vd').close();
+const essai=()=>Voix.dire('Oh, un full ! Bien joué. À toi, '+(st?cur():cfg.prof[0]||'Max')+'.',true);
+$('von').onchange=e=>{voice=Voix.on=e.target.checked;save();if(st)render();if(voice)essai();else try{speechSynthesis.cancel()}catch(x){}};
+$('vsel').onchange=e=>{Voix.uri=e.target.value;vxSave();essai()};$('vrate').onchange=e=>{Voix.rate=Math.max(.7,Math.min(1.4,+e.target.value||1));vxSave();essai()};$('vfun').onchange=e=>{Voix.fun=e.target.checked;vxSave()};$('vtry').onclick=essai;
+try{speechSynthesis.addEventListener('voiceschanged',()=>$('vd').open&&vxView())}catch(e){}
 const leave=()=>{const id=st.id;$('qd').close();st=null;hist=[];prop=pend=null;drop(id);save();render();scrollTo(0,0)};
 $('quit').onclick=()=>{$('qt').textContent=st.over?'Partie terminée':'Quitter la partie ?';$('qe').textContent='';$('qd').showModal()};
 $('qs').onclick=()=>{if(keepGame())leave();else $('qe').textContent='Enregistrement impossible : la mémoire de Safari est pleine ou bloquée.'};$('qn').onclick=leave;$('qc').onclick=()=>$('qd').close();
@@ -199,7 +207,7 @@ Lien.onstate=link;Lien.onmsg=o=>{if(o.t==='r'){const d=o.d;if(d&&typeof d.id==='
 const tell=()=>Lien.send({t:'e',ids:[st&&st.id,...arch.map(a=>a.id),...jete].filter(Boolean),who:st&&!st.over?cur():'',msg:st?(st.over||$('msg').textContent):'',go:!!(st&&!st.over&&!st.dice&&!prop)});
 setInterval(tell,2000);Lien.open(code,'jeu');link();
 const wake=async()=>{try{if(!document.hidden)await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});
-{const d=GET(KEY,{});if(d.cfg&&NG[d.cfg.g]&&typeof d.cfg==='object'){cfg={...cfg,...d.cfg};delete cfg.pl;const ps=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,14)))]:null;cfg.prof=ps(cfg.prof)||[];cfg.sel=(ps(cfg.sel)||[]).filter(x=>cfg.prof.includes(x)).slice(0,8);if(!cfg.rules||typeof cfg.rules!=='object')cfg.rules={10000:{dbl:cfg.dbl!==false,suite:cfg.s5===false?0:1500}};for(const g in NG)cfg.rules[g]=cleanR(g,cfg.rules[g])}if(d.voice!=null)voice=d.voice;
+{const d=GET(KEY,{});if(d.cfg&&NG[d.cfg.g]&&typeof d.cfg==='object'){cfg={...cfg,...d.cfg};delete cfg.pl;const ps=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,14)))]:null;cfg.prof=ps(cfg.prof)||[];cfg.sel=(ps(cfg.sel)||[]).filter(x=>cfg.prof.includes(x)).slice(0,8);if(!cfg.rules||typeof cfg.rules!=='object')cfg.rules={10000:{dbl:cfg.dbl!==false,suite:cfg.s5===false?0:1500}};for(const g in NG)cfg.rules[g]=cleanR(g,cfg.rules[g])}if(d.voice!=null)voice=!!d.voice;Voix.on=voice;if(cfg.vx){Voix.uri=String(cfg.vx.uri||'');Voix.rate=Math.max(.7,Math.min(1.4,+cfg.vx.rate||1));Voix.fun=cfg.vx.fun!==false}
  if(valid(d.st)){d.st.id??=Date.now().toString(36);resume(d.st,d.hist,d.prop);if(!st.over)Rd.say('Partie reprise là où elle en était.')}render();save()}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 try{navigator.storage?.persist?.()}catch(e){}
