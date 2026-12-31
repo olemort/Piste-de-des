@@ -1,12 +1,16 @@
 {const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),nf=n=>n.toLocaleString('fr-FR');
 const F=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]],KEY='piste-des';
-const NG={yams:5,421:3,10000:5};let fix=false,st=null,hist=[],cfg={g:'yams',pl:['Joueur 1','Joueur 2'],rules:{}},voice=true,armed=true,low=0,prev=null,reread=false,pend=null,prop=null;
+const NG={yams:5,421:3,10000:5};let fix=false,st=null,hist=[],cfg={g:'yams',prof:['Olive','Max','Ju','Chris','Léa','Zel','Nj','Juju'],sel:[],rules:{}},voice=true,armed=true,low=0,prev=null,reread=false,pend=null,prop=null;
 const die=(n,i,sel,tag='button')=>`<${tag} class="die${sel?' sel':''}" ${tag==='button'?`data-d="${i}" aria-label="Dé ${i+1} : ${n}. Toucher pour changer"`:''}>${Array.from({length:9},(_,k)=>`<i class="${F[n-1].includes(k)?'p':''}"></i>`).join('')}</${tag}>`;
 const speak=t=>{if(!voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}};
 const GET=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},PUT=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let arch=GET(KEY+'-parties',[]);if(!Array.isArray(arch))arch=[];
-// après chaque action : partie en cours, lancer à valider, 25 dernières étapes d'« Annuler », et 8 parties récentes
-const save=()=>{const ok=PUT(KEY,{st,cfg,voice,prop,hist:hist.slice(-25),at:Date.now()});if(st&&st.id){arch=[{id:st.id,at:Date.now(),st},...arch.filter(a=>a.id!==st.id)].slice(0,8);PUT(KEY+'-parties',arch);backup()}return ok};
+// en continu : seulement la partie en cours, le lancer à valider et 25 étapes d'« Annuler ». Une partie n'entre dans la liste que si on le demande en quittant.
+const save=()=>{const ok=PUT(KEY,{st,cfg,voice,prop,hist:hist.slice(-25),at:Date.now()});if(st&&st.id)backup();return ok};
+let jete=GET(KEY+'-quittees',[]);if(!Array.isArray(jete))jete=[];
+const keepGame=()=>{arch=[{id:st.id,at:Date.now(),st:JSON.parse(JSON.stringify(st))},...arch.filter(a=>a.id!==st.id)].slice(0,30);return PUT(KEY+'-parties',arch)};
+// partie quittée : l'iPhone oublie sa copie, et ne la renverra pas
+const drop=id=>{clearTimeout(bt);jete=[id,...jete.filter(x=>x!==id)].slice(0,40);PUT(KEY+'-quittees',jete);Lien.send({t:'x',id})};
 let bt=0;const backup=()=>{clearTimeout(bt);bt=setTimeout(()=>{if(st&&st.id)Lien.send({t:'s',d:{id:st.id,at:Date.now(),st}})},400)};
 // une partie reçue ou relue n'est reprise que si elle a la bonne forme
 const nums=a=>Array.isArray(a)&&a.every(x=>typeof x==='number'),valid=x=>{try{return !!x&&!!NG[x.g]&&Array.isArray(x.pl)&&x.pl.length>0&&x.pl.length<9&&x.pl.every(p=>typeof p==='string'&&p.length<40)&&(x.dice===null||nums(x.dice)&&x.dice.length<=NG[x.g]&&x.dice.every(d=>[1,2,3,4,5,6].includes(d)))&&nums(x.sel||[])&&typeof x.roll==='number'&&Number.isInteger(x.i)&&x.i>=0&&x.i<x.pl.length
@@ -18,7 +22,7 @@ const cur=()=>st.pl[st.q?st.q[st.qi]:st.i];
 const maxR=()=>(st.g==='yams'?st.R.rolls:st.g==='421'?st.max:1)+(st.g==='10000'?0:st.xr);
 const want=()=>st.g==='10000'?st.n:NG[st.g];
 
-function newGame(){const pl=cfg.pl.map((p,i)=>p.trim()||'Joueur '+(i+1)),n=pl.length;st={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:cfg.g,pl,i:0,dice:null,roll:0,over:null,note:'',sel:[]};hist=[];
+function newGame(pl=cfg.sel.slice()){if(st)drop(st.id);st={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:cfg.g,pl,i:0,dice:null,roll:0,over:null,note:'',sel:[]};hist=[];
  const R=st.R=cleanR(st.g,cfg.rules[st.g]);if(st.g==='yams')st.s=pl.map(()=>({}));
  if(st.g==='421')Object.assign(st,{pot:R.pot,pot0:R.pot,tok:pl.map(()=>0),ph:'charge',q:pl.map((_,i)=>i),qi:0,max:R.charge,res:[],best:null});
  if(st.g==='10000')Object.assign(st,{tot:pl.map(()=>0),run:0,n:5,kept:[]});norm(st);
@@ -130,18 +134,21 @@ function score(){const g=st.g;if(g==='yams'){const row=(n,f,c='')=>`<tr class="$
  else{const a=g==='421'?st.tok:st.tot,mx=g==='421'?st.pot0:st.R.but,c=st.q?st.q[st.qi]:st.i;$('score').innerHTML=(g==='421'?`<p style="margin:0 0 8px">${st.ph==='charge'?'Charge, pot : '+st.pot+' jetons':'Décharge'}</p>`:'')+'<div class="tk">'+st.pl.map((p,i)=>`<div class="${i===c&&!st.over?'cur':''}"><span>${esc(p)}</span><u><i style="width:${Math.max(0,Math.min(100,a[i]/mx*100))}%"></i></u><b>${nf(a[i])}</b></div>`).join('')+'</div>'
   +(g==='421'&&st.res.length?'<p>'+st.res.map(r=>esc(st.pl[r.i])+' : '+esc(r.n)).join('<br>')+'</p>':'')}}
 const LAB={yams:'Yams',421:'421',10000:'10 000'};
-function archView(){const L=arch.filter(a=>a&&valid(a.st));$('arch').hidden=!L.length;$('archl').innerHTML=L.map(a=>`<div class="sv"><div><b>${LAB[a.st.g]}</b> ${a.st.pl.map(esc).join(', ')}<br><small>${new Date(a.at).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${a.st.over?', terminée':''}${a.tel?', copie de l’iPhone':''}</small></div><button data-r="${esc(a.id)}">${a.st.over?'Revoir':'Reprendre'}</button></div>`).join('')}
+function archView(){const L=arch.filter(a=>a&&valid(a.st));$('arch').hidden=!L.length;$('archl').innerHTML=L.map(a=>`<div class="sv"><div><b>${LAB[a.st.g]}</b> ${a.st.pl.map(esc).join(', ')}<br><small>${new Date(a.at).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${a.st.over?', terminée':''}${a.tel?', copie de l’iPhone':''}</small></div><span class="row"><button data-r="${esc(a.id)}">${a.st.over?'Revoir':'Reprendre'}</button><button data-z="${esc(a.id)}">Supprimer</button></span></div>`).join('')}
 function resume(x,h,p){st=norm(x);hist=Array.isArray(h)?h.filter(t=>typeof t==='string'):[];prop=p&&nums(p.v)&&nums(p.held||[])?p:null;pend=null;fix=false;prev=null;
  armed=!st.dice&&!prop&&!hist.length&&!st.roll} // des dés déjà sur la piste ne comptent pas : il faut d'abord la vider
-$('archl').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=arch.find(a=>String(a.id)===b.dataset.r);if(!a)return;resume(JSON.parse(JSON.stringify(a.st)));armed=false;save();render()};
+$('archl').onclick=e=>{const z=e.target.closest('[data-z]');if(z){if(z.dataset.ok){arch=arch.filter(a=>String(a.id)!==z.dataset.z);PUT(KEY+'-parties',arch);drop(z.dataset.z);archView()}else{z.dataset.ok=1;z.textContent='Confirmer';setTimeout(()=>{z.dataset.ok='';z.textContent='Supprimer'},4000)}return}const b=e.target.closest('[data-r]');if(!b)return;const a=arch.find(a=>String(a.id)===b.dataset.r);if(!a)return;jete=jete.filter(x=>x!==a.id);PUT(KEY+'-quittees',jete);resume(JSON.parse(JSON.stringify(a.st)));armed=false;save();render()};
 const resumeR=(g,R0)=>{const R=cleanR(g,R0),n=PAR[g].filter(p=>R[p[0]]!==p[2]).length,a=R.add.filter(u=>u.on).length;return n||a?[n?`${n} réglage${n>1?'s':''} changé${n>1?'s':''}`:'',a?`${a} règle${a>1?'s':''} ajoutée${a>1?'s':''}`:''].filter(Boolean).join(', ')+'.':'Règles classiques.'};
+let gere=false;
 function setupView(){archView();document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===cfg.g));$('rsum').textContent=resumeR(cfg.g,cfg.rules[cfg.g]);
- $('pls').innerHTML=cfg.pl.map((p,i)=>`<div class="pl"><input type="text" id="p${i}" maxlength="14" value="${esc(p)}" aria-label="Nom du joueur ${i+1}">${cfg.pl.length>(cfg.g==='421'?2:1)?`<button data-x="${i}" aria-label="Retirer ${esc(p)}">Retirer</button>`:''}</div>`).join('');$('addp').hidden=cfg.pl.length>7}
+ const min=cfg.g==='421'?2:1,n=cfg.sel.length;$('pls').innerHTML=cfg.prof.map((p,i)=>{const k=cfg.sel.indexOf(p);return gere?`<button class="pf del" data-del="${i}" aria-label="Supprimer le profil ${esc(p)}">${esc(p)}<b>×</b></button>`:`<button class="pf" data-pf="${i}" aria-pressed="${k>=0}">${esc(p)}${k>=0?`<b>${k+1}</b>`:''}</button>`}).join('')||'<p class="soft">Aucun profil.</p>';
+ $('plh').textContent=gere?'Touche un profil pour le supprimer.':n?`${n} joueur${n>1?'s':''}. Les numéros donnent l’ordre de jeu.`:'Touche les joueurs de la partie, dans l’ordre de jeu.';$('gere').textContent=gere?'Terminé':'Supprimer des profils';$('none').hidden=gere||!n;$('go').disabled=n<min;$('go').textContent=n<min?(min===2?'Choisis au moins 2 joueurs':'Choisis au moins un joueur'):'Commencer'}
 
 // --- événements ---
-$('games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.g=b.dataset.g;if(cfg.g==='421'&&cfg.pl.length<2)cfg.pl.push('Joueur 2');save();setupView()}};
-$('pls').oninput=e=>{cfg.pl[+e.target.id.slice(1)]=e.target.value;save()};$('pls').onclick=e=>{const b=e.target.closest('[data-x]');if(b){cfg.pl.splice(+b.dataset.x,1);save();setupView()}};
-$('addp').onclick=()=>{cfg.pl.push('Joueur '+(cfg.pl.length+1));save();setupView()};
+$('games').onclick=e=>{const b=e.target.closest('[data-g]');if(b){cfg.g=b.dataset.g;save();setupView()}};
+$('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){const p=cfg.prof[+b.dataset.del];cfg.prof=cfg.prof.filter(x=>x!==p);cfg.sel=cfg.sel.filter(x=>x!==p)}else{const p=cfg.prof[+b.dataset.pf];if(cfg.sel.includes(p))cfg.sel=cfg.sel.filter(x=>x!==p);else if(cfg.sel.length<8)cfg.sel.push(p);else{$('plh').textContent='8 joueurs au maximum.';return}}save();setupView()};
+$('padd').onsubmit=e=>{e.preventDefault();const p=$('pnew').value.trim().slice(0,14);if(!p)return;if(cfg.prof.some(x=>x.toLowerCase()===p.toLowerCase())){$('plh').textContent='« '+p+' » existe déjà.';return}cfg.prof.push(p);if(cfg.sel.length<8)cfg.sel.push(p);$('pnew').value='';save();setupView()};
+$('gere').onclick=()=>{gere=!gere;setupView()};$('none').onclick=()=>{cfg.sel=[];save();setupView()};
 $('rmod').onclick=()=>Editeur.open(cfg.g,cfg.rules[cfg.g],{jeu:false,onok(R){cfg.rules[cfg.g]=R;save();setupView()}});
 $('rjeu').onclick=()=>{if(!st||st.over)return;Editeur.open(st.g,st.R,{jeu:true,onok(R,keep){if(keep)cfg.rules[st.g]=JSON.parse(JSON.stringify(R));act(()=>{st.R=R;if(st.g==='10000'&&st.dice)st.sel=s10k(st.dice,R).idx;
  if(st.g==='421'&&!st.res.length&&!st.best&&!st.qi)st.max=st.ph==='charge'?R.charge:R.rolls;
@@ -150,14 +157,16 @@ $('go').onclick=()=>{newGame();speak('C’est parti. '+cur()+' commence.')};
 $('undo').onclick=()=>{if(hist.length){st=norm(JSON.parse(hist.pop()));armed=false;pend=prop=null;fix=false;save();render()}};
 $('ok').onclick=()=>{cfg.ok=cfg.ok===false;save();render()};
 $('voice').onclick=()=>{voice=!voice;save();render()};
-let sure=0;$('quit').onclick=()=>{if(st.over||Date.now()-sure<4000){st=null;hist=[];prop=pend=null;$('quit').textContent='Nouvelle partie';save();render()}else{sure=Date.now();$('quit').textContent='Toucher encore (partie gardée)';setTimeout(()=>$('quit').textContent='Nouvelle partie',4000)}};
+const leave=()=>{const id=st.id;$('qd').close();st=null;hist=[];prop=pend=null;drop(id);save();render();scrollTo(0,0)};
+$('quit').onclick=()=>{$('qt').textContent=st.over?'Partie terminée':'Quitter la partie ?';$('qe').textContent='';$('qd').showModal()};
+$('qs').onclick=()=>{if(keepGame())leave();else $('qe').textContent='Enregistrement impossible : la mémoire de Safari est pleine ou bloquée.'};$('qn').onclick=leave;$('qc').onclick=()=>$('qd').close();
 $('hand').onclick=()=>{if(st.over)return;if(prop){okRoll();fix=true;render();return}if(st.skip||(st.g==='10000'?st.dice:st.roll>=maxR())){$('msg').textContent='Fais d’abord ton choix.';return}pend=null;fix=true;act(()=>{st.roll++;st.note='';st.ev=[];const s=st.sel;setDice(st.dice||Array(want()).fill(1));if(st.g!=='10000')st.sel=s})};
 $('vals').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;
  if(prop){prop.v[i]=prop.v[i]%6+1;prop.edit=true;save();render();return}
  if(fix){act(()=>{st.dice[i]=st.dice[i]%6+1;if(st.g==='10000')st.sel=s10k(st.dice,st.R).idx});return}
  act(()=>{st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i]});if(pend&&st.sel.length===pend.k)newRoll(pend.v,st.sel.map(i=>st.dice[i]))};
 $('act').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':');if(a==='fix'){fix=!fix;if(!fix)act(fx);render();return}if(a==='okroll'){okRoll();return}if(a==='noroll'){prop=null;save();render();return}if(a==='nop'){pend=null;armed=false;render();return}
- if(a==='again'){newGame();return}if(a==='re'){if(Rd.on||Rd.remote&&Lien.pair){reread=true;Rd.hist=[];Rd.say('Je relis…')}else $('hint').textContent='Démarre une caméra ou touche un dé pour le corriger.';return}
+ if(a==='again'){newGame(st.pl.slice());return}if(a==='re'){if(Rd.on||Rd.remote&&Lien.pair){reread=true;Rd.hist=[];Rd.say('Je relis…')}else $('hint').textContent='Démarre une caméra ou touche un dé pour le corriger.';return}
  if(a==='less'){act(()=>{st.roll--});return}if(fix){fix=false;act(fx);if(st.over||st.skip){render();return}}A[a](x)};
 $('start').onclick=async()=>{if(Rd.on){Rd.stop();setTimeout(link);$('start').textContent='Caméra de cet appareil'}else if(await Rd.start())$('start').textContent='Arrêter la caméra';link()};
 $('ph').onchange=e=>{$('start').textContent='Caméra de cet appareil';$('join').hidden=true;Rd.photo(e.target.files[0]);e.target.value=''};
@@ -168,12 +177,12 @@ let code='';try{code=localStorage.getItem('piste-code')||''}catch(e){}if(!/^[A-Z
 const camUrl=new URL('camera.html',location.href).href.split('#')[0]+'#'+code;
 {const q=qrcode(0,'M');q.addData(camUrl);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:2});$('qcode').textContent=code}
 let duo=false;let was=false;const link=()=>{if(Lien.pair&&!was)backup();was=Lien.pair;const on=Lien.pair&&duo;$('ls').textContent=Lien.pair?'iPhone relié':Lien.ok?'iPhone non relié':'Connexion au relais…';$('ls').className=Lien.pair?'on':'';$('play').classList.toggle('duo',on);$('join').hidden=on||Rd.on||!$('still').hidden;if(!Lien.pair&&duo){duo=false;if(Rd.remote)Rd.say('iPhone déconnecté : garde sa page ouverte et l’écran allumé.')}};
-Lien.onstate=link;Lien.onmsg=o=>{if(o.t==='r'){const d=o.d;if(d&&typeof d.id==='string'&&valid(d.st)&&!arch.some(a=>a.id===d.id)){arch=[...arch,{id:d.id,at:+d.at||0,st:d.st,tel:1}].sort((a,b)=>b.at-a.at).slice(0,8);PUT(KEY+'-parties',arch);if(!st)archView();else if(!hist.length)$('msg').textContent='Une partie sauvée sur l’iPhone a été retrouvée : « Nouvelle partie », puis « Reprendre ».'}return}
+Lien.onstate=link;Lien.onmsg=o=>{if(o.t==='r'){const d=o.d;if(d&&typeof d.id==='string'&&valid(d.st)&&!arch.some(a=>a.id===d.id)&&!jete.includes(d.id)&&(!st||st.id!==d.id)){arch=[...arch,{id:d.id,at:+d.at||0,st:d.st,tel:1}].sort((a,b)=>b.at-a.at).slice(0,30);PUT(KEY+'-parties',arch);if(!st)archView();else if(!hist.length)$('msg').textContent='Une partie sauvée sur l’iPhone a été retrouvée : « Quitter », puis « Reprendre ».'}return}
  if(o.t!=='f'||Rd.on)return;if(!duo){duo=true;$('still').hidden=true;Rd.hist=[];link()}if(st)Rd.feed(o)};
-const tell=()=>Lien.send({t:'e',ids:arch.map(a=>a.id),who:st&&!st.over?cur():'',msg:st?(st.over||$('msg').textContent):'',go:!!(st&&!st.over&&!st.dice&&!prop)});
+const tell=()=>Lien.send({t:'e',ids:[st&&st.id,...arch.map(a=>a.id),...jete].filter(Boolean),who:st&&!st.over?cur():'',msg:st?(st.over||$('msg').textContent):'',go:!!(st&&!st.over&&!st.dice&&!prop)});
 setInterval(tell,2000);Lien.open(code,'jeu');link();
 const wake=async()=>{try{if(!document.hidden)await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});
-{const d=GET(KEY,{});if(d.cfg&&NG[d.cfg.g]&&Array.isArray(d.cfg.pl)){cfg=d.cfg;if(!cfg.rules||typeof cfg.rules!=='object')cfg.rules={10000:{dbl:cfg.dbl!==false,suite:cfg.s5===false?0:1500}};for(const g in NG)cfg.rules[g]=cleanR(g,cfg.rules[g])}if(d.voice!=null)voice=d.voice;
+{const d=GET(KEY,{});if(d.cfg&&NG[d.cfg.g]&&typeof d.cfg==='object'){cfg={...cfg,...d.cfg};delete cfg.pl;const ps=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,14)))]:null;cfg.prof=ps(cfg.prof)||[];cfg.sel=(ps(cfg.sel)||[]).filter(x=>cfg.prof.includes(x)).slice(0,8);if(!cfg.rules||typeof cfg.rules!=='object')cfg.rules={10000:{dbl:cfg.dbl!==false,suite:cfg.s5===false?0:1500}};for(const g in NG)cfg.rules[g]=cleanR(g,cfg.rules[g])}if(d.voice!=null)voice=d.voice;
  if(valid(d.st)){d.st.id??=Date.now().toString(36);resume(d.st,d.hist,d.prop);if(!st.over)Rd.say('Partie reprise là où elle en était.')}render();save()}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 try{navigator.storage?.persist?.()}catch(e){}
