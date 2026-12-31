@@ -54,7 +54,8 @@ function newRoll(v,held,before){const snap=JSON.stringify(st);if(st.tir){act(()=
 function redo(v){const l=last;let h;do h=hist.pop();while(h!==undefined&&h!==l.snap);st=norm(JSON.parse(l.snap));newRoll(v,l.held,l.before);Rd.say('Dés relus.')}
 function announce(){const v=st.dice,E=st.ev.length?'. '+st.ev.join('. '):'';if(st.over){speak(P.fin(st.over));return}if(st.skip){speak(st.ev.join('. '));return}const L=cfg.ok===false?P.lu(v)+' ':'';
  if(st.g==='421')speak(P.q421(h421(v,st.R))+E);else if(st.g==='10000'){const s=s10k(v,st.R);speak(P.d10(s.p,st.run)+E)}
- else{const b=openC().filter(c=>!c.up&&c.k!==12&&c.f(v)).sort((a,b)=>b.f(v)-a.f(v))[0];speak(L+P.yams(b?b.k:null,b?b.n:'',st.roll<maxR())+E)}}
+ else{const RG=[11,10,7,8,9],rg=c=>{const i=RG.indexOf(c.k);return i>=0?i:c.k===6?9:7},b=openC().filter(c=>!c.up&&c.k!==12&&c.f(v)).sort((a,b)=>rg(a)-rg(b))[0]; // la figure la plus rare, pas la plus payante
+ speak(L+P.yams(b?b.k:null,b?b.n:'',st.roll<maxR())+E)}}
 // cases encore libres d'un joueur
 const openC=(p=st.i)=>cats(st.R).filter(c=>c.on&&st.s[p][c.k]==null);
 // joueur suivant au Yams : on saute ceux qui ont fini leur grille
