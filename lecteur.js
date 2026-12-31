@@ -1,7 +1,7 @@
 // Caméra + lecture en continu. Rd.onread(valeurs, dés, photo, valeurs hors piste) quand les dés de la piste sont immobiles.
 const Rd={on:false,remote:false,send:null,zoom:1,hist:[],tray:null,noTray:false,max:5,onread:null,onframe:null};
 {const $=i=>document.getElementById(i),vid=$('vid'),ov=$('ov'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
- const wk=Rd.noWorker?null:new Worker('lecture.js?v=11');
+ const wk=Rd.noWorker?null:new Worker('lecture.js?v=12');
  let still=false,hint=null,n=0,miss=0,lastX=[];const say=Rd.say=t=>$('hint').textContent=t;
  const s=n=>n>1?'s':'',cap=D=>D.length>Rd.max?D.slice().sort((a,b)=>(b.v?1:0)-(a.v?1:0)||b.q-a.q).slice(0,Rd.max):D;
  const near=(o,f)=>f.find(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.3);
@@ -14,9 +14,9 @@ const Rd={on:false,remote:false,send:null,zoom:1,hist:[],tray:null,noTray:false,
   live(D,X);setTimeout(tick,30)};
  // D : dés dans la piste, X : dés à côté
  function live(D,X){
-  const H=Rd.hist;H.push({D,X});if(H.length>5)H.shift();if(Rd.onframe)Rd.onframe(D);
+  const H=Rd.hist;H.push({D,X});if(H.length>5)H.shift();const dit=Rd.onframe&&Rd.onframe(D);
   const same=H.length===5&&D.length&&H.every(f=>f.D.length===D.length&&D.every(o=>near(o,f.D)));
-  if(!D.length)say(Rd.tray?'Piste vide : lance.':Rd.noTray?'Lance les dés dans le cadre.':'Piste non repérée : touche son fond dans l’image.');else if(!same)say('Ça bouge…');
+  if(dit===true);else if(!D.length)say(Rd.tray?'Piste vide : lance.':Rd.noTray?'Lance les dés dans le cadre.':'Piste non repérée : touche son fond dans l’image.');else if(!same)say('Ça bouge…');
   else{const v=D.map(o=>{const c={};for(const f of H){const p=near(o,f.D);if(p.v)c[p.v]=(c[p.v]||0)+1}const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=3?+b[0]:0});
    if(v.includes(0))say('Un dé est illisible (« ? ») : décale-le un peu.');
    else{const c={};for(const f of H){const k=f.X.map(o=>o.v).sort().join('');c[k]=(c[k]||0)+1}const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];

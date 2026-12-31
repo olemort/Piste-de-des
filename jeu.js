@@ -62,13 +62,16 @@ const minus=(a,b)=>{a=a.slice();for(const x of b){const k=a.indexOf(x);if(k<0)re
 const pl=n=>n+' dé'+(n>1?'s':'');
 Rd.onframe=D=>{if(!st||st.over)return;
  // avec une piste : elle doit se vider entre deux lancers ; sans piste : des dés doivent quitter le cadre
- if(Rd.tray?!D.length:D.length<want()){if(++low>=(Rd.tray?3:2)){armed=true;if(prop)okRoll()}}else low=0}; // ramasser les dés vaut validation
+ if(Rd.tray?!D.length:D.length<want()){if(++low>=(Rd.tray?3:2)){armed=true;if(prop){if(prop.v.length>1)okRoll()}}}else low=0;if(prop&&prop.v.length===1&&!D.length){Rd.say('Dé retiré : repose-le pour le relire, ou valide.');return true}}; // tout ramasser vaut validation, sauf un dé seul qu'on repositionne peut-être
 
 Rd.onread=(v,D,photo,out=[])=>{if(!st||st.over)return;const N=NG[st.g],m=v.length;
  if(reread&&!st.tir){if(m!==(st.dice&&st.sel.length&&m<N?N-st.sel.length:st.dice?st.dice.length:want())){Rd.say(pl(m)+' dans la piste : le compte n’y est pas pour relire.');return}
   reread=false;prev=D;const h=st.dice&&m<st.dice.length?st.sel.map(i=>st.dice[i]):[];act(()=>{if(!st.dice)st.roll=1;setDice(v,h)});return}
- if(prop){const near=prev&&prev.length===m&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.5));if(!near&&!photo&&!armed)Rd.say('Lancer à valider sur l’écran.');
-  if(near&&!prop.edit&&v.slice().sort().join()!==prop.v.slice().sort().join()){prop.v=v.slice();save();render()}return}
+ // avant validation : des dés déplacés ou reposés sont relus, et la proposition se met à jour
+ if(prop){const n=prop.v.length;if(m!==n){Rd.say(pl(m)+' dans la piste au lieu de '+n+' : remets le compte, ou valide.');return}
+  const still=prev&&prev.length===m&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.25)),diff=v.slice().sort().join()!==prop.v.slice().sort().join();
+  if(!still||!prop.edit){if(diff){prop.v=v.slice();prop.edit=false;prop.re=true;save();render();speak('Relu. '+v.join(' '))}if(!still)prev=D}
+  armed=false;low=0;Rd.say(prop.re?'Dés relus. À valider.':'À valider sur l’écran.');return}
  const same=prev&&D.every(o=>prev.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<o.side*.35))&&!(pend&&m>prev.length);
  if(!photo&&(!armed||same)){if(!pend)Rd.say(st.dice?(st.roll<maxR()||st.g==='10000'?'Lu. Sors les dés gardés, relance les autres.':'Lu. À toi de choisir.'):'Vide la piste, puis lance.');return}
  if(st.tir){if(m!==1){Rd.say('Un seul dé pour le tirage : '+m+' dés dans la piste.');return}prev=D;gotRoll(v);return}
@@ -134,7 +137,7 @@ function render(){$('setup').hidden=!!st;$('play').hidden=!st;if(!st){setupView(
  if(pend&&v){msg=`${pl(pend.v.length)} relancé${pend.v.length>1?'s':''} (${pend.v.join(', ')}). Touche ${pend.k>1?'les '+pend.k+' dés que tu as gardés':'le dé que tu as gardé'}.`;h='<div class="row">'+btn('nop','Ignorer ce lancer')+'</div>'}
  if(fix&&v)msg='Touche un dé pour changer sa valeur.';
  if(st.tir&&!prop){msg=(st.note?st.note+' ':'')+'Lance un seul dé.';h='<p class="soft" style="margin:0 0 10px">Le plus haut commence, puis on tourne dans le sens des aiguilles d’une montre. En cas d’égalité, les ex æquo relancent.</p>'+btn('notir','Passer le tirage : '+esc(st.pl[0])+' commence')}
- if(prop){msg='Lancer lu. Touche un dé pour le corriger.';h='<div class="row">'+btn('okroll',st.tir?'Valider ce dé':'Valider le lancer','go big')+btn('noroll','Ignorer')+'</div>'}
+ if(prop){msg=(prop.re?'Dés relus.':'Lancer lu.')+' Déplace un dé pour le relire, ou touche-le pour le corriger.';h='<div class="row">'+btn('okroll',st.tir?'Valider ce dé':'Valider le lancer','go big')+btn('noroll','Ignorer')+'</div>'}
  $('msg').textContent=msg||(g==='421'||g==='yams'?'Vide la piste et lance les '+NG[g]+' dés.':'À toi de lancer.');$('act').innerHTML=h;$('rules').innerHTML='<p>'+RULES[g](st.R)+'</p>'+st.R.add.filter(u=>u.on).map(u=>`<p>${u.name?'<b>'+esc(u.name)+'.</b> ':''}${esc(phrase(u))}</p>`).join('');$('ev').hidden=!st.ev.length||!!prop;$('ev').textContent=st.ev.join(' · ');score()}
 function score(){const g=st.g;$('sct').textContent=st.tir?'Tirage':'Scores';if(st.tir){const t=st.tir;$('score').innerHTML='<div class="tir">'+st.pl.map((p,i)=>`<div class="${i===t.q[t.qi]?'cur':''}${t.q.includes(i)?'':' out'}"><span>${esc(p)}</span>${t.r[i]?die(t.r[i],0,0,'span'):'<b>·</b>'}</div>`).join('')+'</div>';return}if(g==='yams'){const row=(n,f,c='')=>`<tr class="${c}"><td>${n}</td>${st.pl.map((_,i)=>`<td class="${i===st.i&&!st.over?'cur':''}">${f(i)}</td>`).join('')}</tr>`,T=st.s.map((x,i)=>yTot(x,st.R,st.adj[i])),C=cats(st.R).filter(c=>c.on||st.s.some(x=>x[c.k]!=null));
   const c=c=>row(esc(c.n),p=>st.s[p][c.k]??(c.on?'·':'–'));$('score').innerHTML='<div class="scroll"><table><tr><th></th>'+st.pl.map((p,i)=>`<th class="${i===st.i&&!st.over?'cur':''}">${esc(p)}</th>`).join('')+'</tr>'+row('Total',i=>T[i].t,'t')+C.filter(c=>c.up).map(c).join('')+row(`Bonus (${st.R.seuil})`,i=>T[i].b||T[i].u+'/'+st.R.seuil)+C.filter(c=>!c.up).map(c).join('')+(st.adj.some(x=>x)?row('Règles ajoutées',i=>st.adj[i]):'')+'</table></div>'}
