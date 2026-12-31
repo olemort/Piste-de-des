@@ -37,3 +37,4 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #who b{font-size:38px}#who span{font-size:20px}#vals .die{width:84px;height:84px;border-radius:18px;padding:13px}#msg{font-size:24px}.opts button{min-height:64px;font-size:19px}.opts b{font-size:26px}.big{min-height:76px;font-size:26px}
 td,th{padding:4px 8px}#setup{max-width:640px;margin:4vh auto}#pc h2{margin-top:10px}}
 .duo #start,.duo label.btn,.duo #zm,.duo #tr{display:none}
+.sv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #7d2a3d}.sv small{color:var(--soft);font-size:14px}.sv button{flex:none}
