@@ -15,6 +15,8 @@ const Lien={ok:false,pair:false,onmsg:null,onstate:null};
   cl=URLS.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:2500,connectTimeout:9000,keepalive:20,clean:true});c.on('connect',()=>{c.subscribe(me);st()});c.on('close',st);c.on('error',()=>{});
    c.on('message',(t,b)=>{if(t!==me)return;parse(b.toString())});return c})};
  Lien.voies=()=>({direct:cons.filter(c=>c.open).length,annuaire:!!(peer&&peer.open),relais:cl.filter(c=>c.connected).length});
- setInterval(st,1000);
+ // affiché en bas de page pour comprendre une panne
+ Lien.diag=()=>{const v=Lien.voies();return 'Liaison directe : '+(v.direct?'oui':v.annuaire?'prête':'non')+' · relais : '+v.relais+' sur '+URLS.length};
+ setInterval(()=>{st();const d=document.getElementById('diag');if(d)d.textContent=Lien.diag()},1000);
  Lien.code=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(8));return Array.from(r,x=>A[x%A.length]).join('')};
 }
