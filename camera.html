@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Caméra de la piste</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5c1022">
-<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=6">
 <style>#stage{max-width:min(100%,64vh)}#info{text-align:center;font-size:24px;font-weight:800;margin:10px 0 2px;min-height:1.3em}#ls{justify-content:center;display:flex}</style></head><body><main>
 <div id="ls" role="status">Connexion…</div>
 <div id="stage"><video id="vid" playsinline muted></video><img id="still" hidden alt=""><canvas id="ov"></canvas></div>
@@ -7,7 +7,7 @@
 <form id="ask" class="pl" hidden><input type="text" id="code" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Code affiché sur l’iPad" aria-label="Code affiché sur l’iPad"><button class="go">Relier</button></form>
 <div class="row" style="justify-content:center"><button class="go" id="start">Démarrer la caméra</button><button id="zm">Zoom ×1</button><button id="tr">Piste : oui</button></div>
 <p style="color:var(--soft)">Le trait pointillé doit suivre le bord de la piste. Sinon, touche le fond de la piste dans l’image. Laisse un peu de table visible autour pour les dés gardés. Garde cette page ouverte pendant la partie, et l’iPhone branché si possible.</p></main>
-<script src="vendor/mqtt.min.js?v=4"></script><script src="vendor/peerjs.min.js?v=4"></script><script src="lien.js?v=4"></script><script src="lecteur.js?v=4"></script>
+<script src="vendor/mqtt.min.js?v=6"></script><script src="vendor/peerjs.min.js?v=6"></script><script src="lien.js?v=6"></script><script src="lecteur.js?v=6"></script>
 <script>
 {const $=i=>document.getElementById(i),r=x=>Math.round(x*1000)/1000,D5=o=>[r(o.x),r(o.y),r(o.side),Math.round(o.ang),o.v,r(o.q)];let code='',t0=0;
 Rd.send=(D,X)=>{const T=Rd.tray,n=T?Math.ceil(T.poly.length/28):1;Rd.say(!T&&!Rd.noTray?'Piste non repérée : touche son fond dans l’image.':D.length+' dé'+(D.length>1?'s':'')+' dans la piste'+(X.length?', '+X.length+' à côté.':'.'));
